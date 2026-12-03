@@ -5,6 +5,7 @@ import { Header } from "../components/header";
 import { StatusBadge } from "../components/statusBadge";
 import db from "../db/db";
 import { Filename, Jobs } from "../db/types";
+import { scriptDir } from "../helpers/assetUrl";
 import {
   ALLOW_UNAUTHENTICATED,
   BRANDING,
@@ -18,6 +19,9 @@ import { i18n } from "../i18n/server";
 import { DeleteIcon } from "../icons/delete";
 import { EyeIcon } from "../icons/eye";
 import { userService } from "./user";
+
+// ChameleonX: content-hashed URL of the client bundle
+const jsDir = scriptDir(WEBROOT, "history.js");
 
 export const history = new Elysia()
   .use(userService)
@@ -258,7 +262,7 @@ export const history = new Elysia()
                 )}
               </article>
             </main>
-            <script src={`${WEBROOT}/history.js`} defer />
+            <script src={`${jsDir}/history.js`} defer />
           </>
         </BaseHtml>
       );

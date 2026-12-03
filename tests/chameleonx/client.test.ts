@@ -1,4 +1,4 @@
-// ChameleonX: the simple picker and the conversion settings in public/script.ts.
+// ChameleonX: the "Output parameters" step in public/script.ts.
 import { afterEach, describe, expect, test } from "bun:test";
 
 import { type ClientEnv, setupClient } from "../client/dom";
@@ -14,9 +14,8 @@ const page = `
     <input type="hidden" name="options" />
     <input type="file" multiple />
     <table><tbody id="file-list"></tbody></table>
-    <input name="convert_to_search" />
-    <div class="select_container"><div class="convert_to_popup hidden"></div></div>
-    <div id="cx-options" class="hidden">
+    <div class="select_container"></div>
+    <article id="cx-options" class="hidden">
       <div class="hidden" data-cx-options="audio">
         <label data-cx-only="lossy-audio"><select data-cx-option="audioBitrate">
           <option value="">Automatic</option><option value="320">320 kbps</option></select></label>
@@ -27,24 +26,26 @@ const page = `
         <label><select data-cx-option="imageMaxSize">
           <option value="">Automatic</option><option value="512">512 px</option></select></label>
       </div>
-    </div>
+    </article>
     <input type="submit" value="Convert" disabled />
   </form>`;
 
 const fragment = `
-  <article class="convert_to_popup hidden">
-    <article class="convert_to_group flex" data-converter="audio">
-      <button class="target" type="button" data-value="mp3,ffmpeg" data-target="mp3"
-        data-converter="ffmpeg" data-category="audio" data-label="mp3">mp3</button>
-      <details class="cx-more" data-cx-open="false">
-        <button class="target" type="button" data-value="flac,ffmpeg" data-target="flac"
-          data-converter="ffmpeg" data-category="audio" data-label="flac">flac</button>
-      </details>
-    </article>
-  </article>
-  <select name="convert_to"><option value="">Convert to</option>
-    <option value="mp3,ffmpeg">mp3</option><option value="flac,ffmpeg">flac</option>
-  </select>`;
+  <div class="cx-picker">
+    <select id="cx-format">
+      <option value="" selected disabled>Choose a format…</option>
+      <optgroup label="Audio">
+        <option value="mp3" data-category="audio" data-tools="ffmpeg">mp3</option>
+        <option value="flac" data-category="audio" data-tools="ffmpeg">flac</option>
+        <option value="ogg" data-category="audio" data-tools="ffmpeg,sox">ogg</option>
+      </optgroup>
+      <optgroup label="Data">
+        <option value="json" data-category="data" data-tools="dasel">json</option>
+      </optgroup>
+    </select>
+    <select id="cx-tool" disabled><option value="">—</option></select>
+    <input type="hidden" name="convert_to" value="" />
+  </div>`;
 
 const dropFile = (name: string) => {
   const event = new Event("drop", { cancelable: true }) as Event & { dataTransfer: unknown };
@@ -52,9 +53,17 @@ const dropFile = (name: string) => {
   document.getElementById("dropzone")!.dispatchEvent(event);
 };
 const settle = () => Bun.sleep(10);
-const panel = () => document.getElementById("cx-options")!;
+const step = () => document.getElementById("cx-options")!;
 const field = (name: string) =>
   document.querySelector<HTMLSelectElement>(`select[data-cx-option='${name}']`)!;
+const pick = (format: string) => {
+  const select = document.querySelector<HTMLSelectElement>("#cx-format")!;
+  select.value = format;
+  select.dispatchEvent(new Event("change"));
+};
+const submitForm = () =>
+  document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+const sentOptions = () => document.querySelector<HTMLInputElement>("input[name=options]")!.value;
 
 async function start() {
   env = setupClient(page);
@@ -64,53 +73,57 @@ async function start() {
   await settle();
 }
 
-describe("simple picker and conversion settings", () => {
-  test("shows the format alone, without the converter", async () => {
+describe("output parameters", () => {
+  test("stay hidden until a format is chosen", async () => {
     await start();
-    document.querySelector<HTMLElement>(".target[data-value='mp3,ffmpeg']")!.click();
-
-    expect(document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!.value).toBe(
-      "mp3",
-    );
+    expect(step().classList.contains("hidden")).toBe(true);
   });
 
-  test("shows the audio settings and sends them on submit", async () => {
+  test("show the audio parameters for mp3 and send them on submit", async () => {
     await start();
-    document.querySelector<HTMLElement>(".target[data-value='mp3,ffmpeg']")!.click();
+    pick("mp3");
 
-    expect(panel().classList.contains("hidden")).toBe(false);
-    expect(field("audioBitrate").closest("[data-cx-options]")!.classList).not.toContain("hidden");
+    expect(step().classList.contains("hidden")).toBe(false);
+    expect(field("audioBitrate").closest("label")!.classList.contains("hidden")).toBe(false);
 
     field("audioBitrate").value = "320";
     field("audioChannels").value = "1";
-    document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    submitForm();
 
-    expect(
-      JSON.parse(document.querySelector<HTMLInputElement>("input[name=options]")!.value),
-    ).toEqual({ audioBitrate: "320", audioChannels: "1" });
+    expect(JSON.parse(sentOptions())).toEqual({ audioBitrate: "320", audioChannels: "1" });
   });
 
-  test("hides the bitrate for lossless targets and leaves it out", async () => {
+  test("hide the bitrate for lossless targets and leave it out", async () => {
     await start();
     field("audioBitrate").value = "320";
-    document.querySelector<HTMLElement>(".target[data-value='flac,ffmpeg']")!.click();
+    pick("flac");
 
     expect(field("audioBitrate").closest("label")!.classList.contains("hidden")).toBe(true);
-    document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
-    expect(document.querySelector<HTMLInputElement>("input[name=options]")!.value).toBe("");
+    submitForm();
+    expect(sentOptions()).toBe("");
   });
 
-  test("opens the collapsed formats while searching", async () => {
+  test("hide parameters the chosen tool does not apply", async () => {
     await start();
-    const search = document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!;
-    const details = document.querySelector<HTMLDetailsElement>("details.cx-more")!;
+    pick("ogg");
+    expect(step().classList.contains("hidden")).toBe(false);
 
-    search.value = "fla";
-    search.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(details.open).toBe(true);
+    const tool = document.querySelector<HTMLSelectElement>("#cx-tool")!;
+    tool.value = "sox";
+    tool.dispatchEvent(new Event("change"));
 
-    search.value = "";
-    search.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(details.open).toBe(false);
+    expect(step().classList.contains("hidden")).toBe(true);
+    submitForm();
+    expect(sentOptions()).toBe("");
+  });
+
+  test("hide the whole step for formats without parameters", async () => {
+    await start();
+    pick("mp3");
+    pick("json");
+
+    expect(step().classList.contains("hidden")).toBe(true);
+    submitForm();
+    expect(sentOptions()).toBe("");
   });
 });

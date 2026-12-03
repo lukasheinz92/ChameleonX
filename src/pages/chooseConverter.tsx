@@ -1,8 +1,7 @@
 import Elysia, { t } from "elysia";
 
-import { compatibleTargets, simpleTargets } from "../chameleonx/formats";
-import { converterChoice } from "../chameleonx/settings";
-import { SimpleTargetPicker, TargetPicker } from "../components/targetPicker";
+import { simpleTargets } from "../chameleonx/formats";
+import { TargetPicker } from "../components/targetPicker";
 import { getPossibleTargets, parseFileName } from "../converters/main";
 import { normalizeFiletype } from "../helpers/normalizeFiletype";
 import { i18n } from "../i18n/server";
@@ -18,14 +17,10 @@ export const chooseConverter = new Elysia()
       // but fall back to fileType when the name has no parseable extension
       const fileType =
         (body.fileName ? parseFileName(body.fileName).filetype : "") || body.fileType;
-      const possibleTargets = getPossibleTargets(fileType);
-      // ChameleonX: only compatible formats; the converter is picked automatically unless
-      // CONVERTER_CHOICE=true lets people choose it
+      // ChameleonX: only compatible formats; the recommended tool is preselected
       const from = normalizeFiletype(fileType);
-      return converterChoice() ? (
-        <TargetPicker targets={compatibleTargets(from, possibleTargets)} lang={lang} />
-      ) : (
-        <SimpleTargetPicker groups={simpleTargets(from, possibleTargets)} lang={lang} />
+      return (
+        <TargetPicker groups={simpleTargets(from, getPossibleTargets(fileType))} lang={lang} />
       );
     },
     { body: t.Object({ fileType: t.String(), fileName: t.Optional(t.String()) }) },

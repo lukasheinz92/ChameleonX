@@ -1,9 +1,8 @@
 // ChameleonX features: settings, compatible formats, automatic converter, conversion options.
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import {
   categoryOf,
-  compatibleTargets,
   isCompatible,
   recommendedConverter,
   simpleTargets,
@@ -14,7 +13,6 @@ import {
   parseOptions,
   vipsArgs,
 } from "../../src/chameleonx/options";
-import { accountRequired, converterChoice } from "../../src/chameleonx/settings";
 import { convert as ffmpegConvert } from "../../src/converters/ffmpeg";
 import { convert as magickConvert } from "../../src/converters/imagemagick";
 import { getPossibleTargets } from "../../src/converters/main";
@@ -23,24 +21,6 @@ import { request } from "../pages/helpers/app";
 
 const targetsOf = (from: string) => simpleTargets(from, getPossibleTargets(from));
 const flat = (from: string) => targetsOf(from).flatMap(([, list]) => list.map((t) => t.target));
-
-describe("settings", () => {
-  test("ACCOUNT_REQUIRED defaults to false and wins over ALLOW_UNAUTHENTICATED", () => {
-    expect(accountRequired({})).toBe(false);
-    expect(accountRequired({ ACCOUNT_REQUIRED: "true" })).toBe(true);
-    expect(accountRequired({ ACCOUNT_REQUIRED: "FALSE" })).toBe(false);
-    expect(accountRequired({ ACCOUNT_REQUIRED: "false", ALLOW_UNAUTHENTICATED: "false" })).toBe(
-      false,
-    );
-    expect(accountRequired({ ALLOW_UNAUTHENTICATED: "false" })).toBe(true);
-    expect(accountRequired({ ALLOW_UNAUTHENTICATED: "true" })).toBe(false);
-  });
-
-  test("CONVERTER_CHOICE defaults to false", () => {
-    expect(converterChoice({})).toBe(false);
-    expect(converterChoice({ CONVERTER_CHOICE: "true" })).toBe(true);
-  });
-});
 
 describe("format categories", () => {
   test("classifies common formats", () => {
@@ -63,6 +43,9 @@ describe("format categories", () => {
     expect(isCompatible("png", "webp")).toBe(true);
     expect(isCompatible("png", "pdf")).toBe(true);
     expect(isCompatible("mp4", "mp3")).toBe(true);
+    // frames or subtitles out of a video need more choices than a format: not offered
+    expect(isCompatible("mp4", "png")).toBe(false);
+    expect(isCompatible("mkv", "srt")).toBe(false);
   });
 
   test("lets animated images become videos, still images not", () => {
@@ -88,6 +71,14 @@ describe("simple picker", () => {
     expect(images.slice(0, 3)).toEqual(["jpg", "webp", "avif"]);
     expect(images).not.toContain("png");
     expect(images).not.toContain("jpeg"); // alias of jpg
+  });
+
+  test("lists every tool for a format, the recommended one first", () => {
+    const webp = targetsOf("png")[0]![1].find((t) => t.target === "webp")!;
+    expect(webp.converter).toBe("vips");
+    expect(webp.converters[0]).toBe("vips");
+    expect(webp.converters).toContain("imagemagick");
+    expect(new Set(webp.converters).size).toBe(webp.converters.length);
   });
 
   test("flac only gets audio, all through ffmpeg", () => {
@@ -125,12 +116,6 @@ describe("recommended converter", () => {
     expect(rec("pdf", "png")).toBe("imagemagick");
     expect(rec("json", "yaml")).toBe("dasel");
     expect(rec("obj", "stl")).toBe("assimp");
-  });
-
-  test("CONVERTER_CHOICE keeps converters but only with compatible targets", () => {
-    const targets = compatibleTargets("png", getPossibleTargets("png"));
-    expect(targets.ffmpeg ?? []).not.toContain("mp3");
-    expect(targets.vips).toContain("webp");
   });
 });
 
@@ -215,32 +200,39 @@ describe("conversion options", () => {
   });
 });
 
-describe("POST /conversions in simple mode", () => {
-  afterEach(() => {
-    process.env.CONVERTER_CHOICE = "true";
-  });
-
-  test("lists compatible formats by category with an automatic converter", async () => {
-    process.env.CONVERTER_CHOICE = "false";
+describe("POST /conversions", () => {
+  test("offers compatible formats by kind, with the tools that can do each", async () => {
     const body = await (await request("/conversions", { json: { fileType: "flac" } })).text();
 
-    expect(body).toContain('data-converter="audio"');
-    expect(body).toContain('data-value="mp3,ffmpeg"');
-    expect(body).toContain('data-label="mp3"');
-    expect(body).toContain('data-category="audio"');
-    expect(body).not.toContain('data-category="image"');
+    expect(body).toContain('id="cx-format"');
+    expect(body).toContain('id="cx-tool"');
     expect(body).toContain('<optgroup label="Audio">');
+    expect(body).toContain('<option value="mp3" data-category="audio" data-tools="ffmpeg">');
+    expect(body).not.toContain('data-category="image"');
   });
 
-  test("the convert page waits for a file before showing formats", async () => {
-    process.env.CONVERTER_CHOICE = "false";
+  test("a video gets no image formats", async () => {
+    const body = await (await request("/conversions", { json: { fileType: "mp4" } })).text();
+
+    expect(body).toContain('data-category="video"');
+    expect(body).toContain('data-category="audio"');
+    expect(body).not.toContain('data-category="image"');
+  });
+
+  test("the convert page waits for a file and has the parameters step", async () => {
     const { createUser } = await import("../pages/helpers/app");
     const user = await createUser();
     const body = await (await request("/", { cookies: { auth: user.token } })).text();
 
     expect(body).toContain("Add a file first");
-    expect(body).not.toContain("convert_to_group");
     expect(body).toContain('id="cx-options"');
+    expect(body).toContain("Output parameters");
     expect(body).toContain('name="options"');
+  });
+
+  test("serves client bundles under a hashed folder", async () => {
+    const response = await request("/v/abc123/script.js");
+    expect(response.headers.get("cache-control")).toContain("immutable");
+    expect((await request("/v/abc123/..%2Fpackage.json")).status).toBe(404);
   });
 });

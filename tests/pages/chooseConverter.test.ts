@@ -7,12 +7,11 @@ async function conversionsFor(fileType: string) {
 }
 
 describe("POST /conversions", () => {
+  // ChameleonX: one dropdown of formats (grouped by kind), the tools that can do each in data-tools
   test("lists the targets of every converter that accepts the file type", async () => {
     const body = await conversionsFor("vcf");
 
-    expect(body).toContain('data-converter="vcf"');
-    expect(body).toContain('data-value="csv,vcf"');
-    expect(body).toContain('<optgroup label="vcf"><option value="csv,vcf">csv</option></optgroup>');
+    expect(body).toContain('<option value="csv" data-category="spreadsheet" data-tools="vcf">');
   });
 
   test("normalizes the file type", async () => {
@@ -28,13 +27,13 @@ describe("POST /conversions", () => {
 
     expect(response.status).toBe(200);
     expect(await response.text()).toBe(await conversionsFor("nii.gz"));
-    expect(await conversionsFor("nii.gz")).toContain('data-converter="vips"');
+    expect(await conversionsFor("nii.gz")).toMatch(/data-tools="[^"]*vips/);
   });
 
   test("advertises the 3cx.wav telephony preset under ffmpeg", async () => {
     const body = await conversionsFor("wav");
 
-    expect(body).toContain('data-value="3cx.wav,ffmpeg"');
+    expect(body).toContain('<option value="3cx.wav" data-category="audio" data-tools="ffmpeg">');
   });
 
   test("falls back to fileType when the file name has no parseable extension", async () => {
@@ -51,16 +50,15 @@ describe("POST /conversions", () => {
   test("offers no converters for an unknown file type", async () => {
     const body = await conversionsFor("xyz123");
 
-    expect(body).not.toContain("convert_to_group");
     expect(body).not.toContain("<optgroup");
     // the placeholder of the select is still rendered
-    expect(body).toContain('<option selected disabled value="">');
+    expect(body).toMatch(/<option value="" selected disabled>/);
   });
 
   test("returns a fragment, not a full page", async () => {
     const body = await conversionsFor("vcf");
 
-    expect(body).toStartWith("<article");
+    expect(body).toStartWith('<div class="cx-picker');
     expect(body).not.toContain("<html");
   });
 

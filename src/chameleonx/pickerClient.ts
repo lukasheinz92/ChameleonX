@@ -1,26 +1,36 @@
-// ChameleonX: browser side of the target picker and the conversion settings panel.
-// Imported by public/script.ts; everything works on whatever markup is currently in the page,
-// because the picker is replaced after each upload.
+// ChameleonX: browser side of the target picker (format + tool dropdowns) and of the
+// "Output parameters" step. Imported by public/script.ts. The picker markup is replaced after
+// each upload, so everything looks the elements up again when it runs.
 
+import { findPresetTarget } from "../helpers/findPresetTarget";
 import { ct } from "../i18n/client";
 import { CRF_VIDEO, LOSSY_AUDIO, LOSSY_IMAGE } from "./options";
 
-/** Text shown in the search field after picking a target. */
-export function targetLabel(button: HTMLElement): string {
-  const { label, target = "", converter = "" } = button.dataset;
-  return label ?? `${target} ${ct("convert.using")} ${converter}`;
-}
+const formatSelect = () => document.getElementById("cx-format") as HTMLSelectElement | null;
+const toolSelect = () => document.getElementById("cx-tool") as HTMLSelectElement | null;
+const convertToField = () => document.querySelector<HTMLInputElement>("input[name='convert_to']");
+const optionsStep = () => document.getElementById("cx-options");
 
-const panel = () => document.getElementById("cx-options");
+/** Tools that apply each group of parameters (see src/chameleonx/options.ts). */
+const TOOLS_WITH_OPTIONS: Record<string, string[]> = {
+  audio: ["ffmpeg"],
+  video: ["ffmpeg"],
+  image: ["vips", "imagemagick", "graphicsmagick"],
+};
 
-/** Shows the settings that apply to the picked target, hides the rest. */
-export function showOptionsFor(target: string, category: string): void {
-  const root = panel();
+/**
+ * Shows the parameters that apply to the chosen format and tool; hides the step when none do.
+ * Without a tool, any tool is assumed to support them.
+ */
+export function showOptionsFor(target: string, category: string, tool?: string): void {
+  const root = optionsStep();
   if (!root) return;
+  const supports = (kind: string) =>
+    category === kind && (!tool || (TOOLS_WITH_OPTIONS[kind] ?? []).includes(tool));
   const kinds: Record<string, boolean> = {
-    audio: category === "audio",
-    video: category === "video",
-    image: category === "image",
+    audio: supports("audio"),
+    video: supports("video"),
+    image: supports("image"),
   };
   const only: Record<string, boolean> = {
     "lossy-audio": LOSSY_AUDIO.has(target),
@@ -44,64 +54,92 @@ export function showOptionsFor(target: string, category: string): void {
   root.classList.toggle("hidden", !anyVisible);
 }
 
-/** Called when a target button is picked (click or ?to= preset). */
-export function targetPicked(button: HTMLElement | null | undefined): void {
-  if (!button) return;
-  showOptionsFor(button.dataset.target ?? "", button.dataset.category ?? "");
-  // close the list so it does not cover the settings below it
-  const popup = button.closest<HTMLElement>(".convert_to_popup");
-  popup?.classList.add("hidden");
-  popup?.classList.remove("flex");
-}
-
-/** Finds the picker button for a "target,converter" value. */
-export function buttonFor(value: string): HTMLElement | undefined {
-  return Array.from(document.querySelectorAll<HTMLElement>(".target")).find(
-    (el) => el.dataset.value === value,
-  );
-}
-
-/** JSON of the settings in the visible part of the panel ("" when nothing is set). */
+/** JSON of the parameters in the visible part of the step ("" when nothing is set). */
 export function collectOptions(): string {
-  const root = panel();
+  const root = optionsStep();
   if (!root || root.classList.contains("hidden")) return "";
   const options: Record<string, string> = {};
   for (const select of Array.from(root.querySelectorAll<HTMLSelectElement>("select"))) {
-    const hidden = select.closest(".hidden");
-    if (hidden || !select.value) continue;
+    if (select.closest(".hidden") || !select.value) continue;
     options[select.dataset.cxOption ?? ""] = select.value;
   }
   return Object.keys(options).length > 0 ? JSON.stringify(options) : "";
 }
 
-/**
- * Keeps the picker usable: opens freshly loaded formats while the search field is focused and,
- * while searching, opens the collapsed "more formats" lists so matches are visible.
- */
-export function initPickerSearch(): void {
-  // The formats arrive after the upload; if the search field already has focus, its "focus"
-  // handler will not run again, so open the new list here.
-  const container = document.querySelector(".select_container");
-  if (container && typeof MutationObserver !== "undefined") {
-    new MutationObserver(() => {
-      const search = document.querySelector<HTMLInputElement>("input[name='convert_to_search']");
-      const popup = container.querySelector<HTMLElement>(".convert_to_popup");
-      if (search && popup && document.activeElement === search) {
-        popup.classList.remove("hidden");
-        popup.classList.add("flex");
-      }
-    }).observe(container, { childList: true });
-  }
+/** Updates the parameters step for the current format and tool. */
+const refreshOptions = (): void => {
+  const formats = formatSelect();
+  const option = formats && Array.from(formats.options).find((o) => o.value === formats.value);
+  if (!option?.value) return showOptionsFor("", "");
+  showOptionsFor(option.value, option.dataset.category ?? "", toolSelect()?.value ?? "");
+};
 
-  document.addEventListener("input", (event) => {
-    const input = event.target as HTMLInputElement | null;
-    if (input?.name !== "convert_to_search") return;
-    const searching = input.value.trim() !== "";
-    for (const details of Array.from(
-      document.querySelectorAll<HTMLDetailsElement>("details.cx-more"),
-    )) {
-      if (searching) details.open = true;
-      else details.open = details.dataset.cxOpen === "true";
-    }
+const writeValue = (): boolean => {
+  const format = formatSelect()?.value ?? "";
+  const tool = toolSelect()?.value ?? "";
+  const field = convertToField();
+  const value = format && tool ? `${format},${tool}` : "";
+  if (field) field.value = value;
+  return value !== "";
+};
+
+/** Fills the tool dropdown for the chosen format; the recommended tool comes first. */
+function formatChosen(preferredTool?: string | null): boolean {
+  const formats = formatSelect();
+  const tools = toolSelect();
+  const option = formats && Array.from(formats.options).find((o) => o.value === formats.value);
+  if (!formats || !tools || !option?.value) return writeValue();
+
+  const names = (option.dataset.tools ?? "").split(",").filter(Boolean);
+  tools.replaceChildren(
+    ...names.map((name, index) => {
+      const el = document.createElement("option");
+      el.value = name;
+      el.textContent = index === 0 ? `${name} (${ct("picker.recommended")})` : name;
+      return el;
+    }),
+  );
+  tools.value = preferredTool && names.includes(preferredTool) ? preferredTool : (names[0] ?? "");
+  tools.disabled = names.length === 0;
+  refreshOptions();
+  return writeValue();
+}
+
+/**
+ * Wires the dropdowns of the current picker. `onChange(true)` once a format and tool are set.
+ * Applies ?to=<format>&converter=<tool> when given.
+ */
+export function initFormatPicker(
+  onChange: (selected: boolean) => void,
+  presetTo?: string | null,
+  presetConverter?: string | null,
+): void {
+  const formats = formatSelect();
+  const tools = toolSelect();
+  if (!formats || !tools) return;
+  showOptionsFor("", ""); // a new picker: no format chosen yet
+
+  formats.addEventListener("change", () => onChange(formatChosen()));
+  tools.addEventListener("change", () => {
+    refreshOptions();
+    onChange(writeValue());
   });
+
+  if (presetTo) {
+    const candidates = Array.from(formats.options)
+      .filter((o) => o.value)
+      .flatMap((o) =>
+        (o.dataset.tools ?? "")
+          .split(",")
+          .filter(Boolean)
+          .map((tool) => ({ target: o.value, converter: tool, value: `${o.value},${tool}` })),
+      );
+    const match =
+      findPresetTarget(candidates, presetTo, presetConverter ?? null) ??
+      findPresetTarget(candidates, presetTo, null);
+    if (match) {
+      formats.value = match.target;
+      onChange(formatChosen(match.converter));
+    }
+  }
 }

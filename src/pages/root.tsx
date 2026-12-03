@@ -3,14 +3,13 @@ import { randomInt } from "node:crypto";
 import { JWTPayloadSpec } from "@elysiajs/jwt";
 import { Elysia, t } from "elysia";
 
-import { converterChoice } from "../chameleonx/settings";
 import { BaseHtml } from "../components/base";
 import { ConversionOptionsPanel } from "../components/conversionOptions";
 import { Header } from "../components/header";
-import { EmptyTargetPicker, TargetPicker } from "../components/targetPicker";
-import { getAllTargets } from "../converters/main";
+import { EmptyTargetPicker } from "../components/targetPicker";
 import db from "../db/db";
 import { User } from "../db/types";
+import { scriptDir } from "../helpers/assetUrl";
 import {
   ACCOUNT_REGISTRATION,
   ALLOW_UNAUTHENTICATED,
@@ -27,6 +26,15 @@ import { FIRST_RUN, userService } from "./user";
 export const root = new Elysia()
   .use(userService)
   .use(i18n)
+  // ChameleonX: client bundles under a content-hashed folder (see scriptDir), so proxies and
+  // browsers never run a stale script after a deploy
+  .get("/v/:hash/:file", ({ params, set, status }) => {
+    if (!/^[a-z]+\.js$/.test(params.file)) return status(404);
+    const file = Bun.file(`./public/${params.file}`);
+    set.headers["content-type"] = "text/javascript; charset=utf-8";
+    set.headers["cache-control"] = "public, max-age=31536000, immutable";
+    return file;
+  })
   .get(
     "/",
     async ({ jwt, redirect, lang, cookie: { auth, jobId } }) => {
@@ -140,6 +148,8 @@ export const root = new Elysia()
       console.log("jobId set to:", id);
 
       const tx = translator(lang);
+
+      const jsDir = scriptDir(WEBROOT, "script.js");
 
       return (
         <BaseHtml webroot={WEBROOT} lang={lang} title={`${BRANDING} | ${tx("title.convert")}`}>
@@ -261,43 +271,11 @@ export const root = new Elysia()
                       </p>
                     </div>
                   </div>
-                  <div class="relative">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke-width="2"
-                      stroke="currentColor"
-                      aria-hidden="true"
-                      class="
-                        pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2
-                        text-neutral-500
-                      "
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                      />
-                    </svg>
-                    <input
-                      type="search"
-                      name="convert_to_search"
-                      placeholder={tx("convert.search")}
-                      aria-label={tx("convert.search")}
-                      autocomplete="off"
-                      class="input pl-12"
-                    />
+                  <div class="select_container">
+                    <EmptyTargetPicker lang={lang} />
                   </div>
-                  <div class="select_container relative">
-                    {converterChoice() ? (
-                      <TargetPicker targets={getAllTargets()} lang={lang} />
-                    ) : (
-                      <EmptyTargetPicker lang={lang} />
-                    )}
-                  </div>
-                  <ConversionOptionsPanel lang={lang} />
                 </article>
+                <ConversionOptionsPanel lang={lang} />
                 <input
                   class={`
                     btn-primary w-full py-4 text-lg opacity-100
@@ -310,7 +288,7 @@ export const root = new Elysia()
                 />
               </form>
             </main>
-            <script src="script.js" defer />
+            <script src={`${jsDir}/script.js`} defer />
           </>
         </BaseHtml>
       );

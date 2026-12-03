@@ -116,7 +116,7 @@ describe("GET /history", () => {
 
     const body = await historyOf(user.token);
 
-    expect(body).toContain('<script src="/history.js" defer></script>');
+    expect(body).toMatch(/<script src="\/v\/\w+\/history.js" defer><\/script>/); // ChameleonX: hashed URL
     expect(body).not.toMatch(/<script(?![^>]*\ssrc=)/i);
     expect(body).not.toContain("fetch(");
   });

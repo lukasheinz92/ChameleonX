@@ -4,14 +4,7 @@
 import { edenFetch } from "@elysiajs/eden";
 
 import type { App } from "../src";
-import {
-  buttonFor,
-  collectOptions,
-  initPickerSearch,
-  targetLabel,
-  targetPicked,
-} from "../src/chameleonx/pickerClient";
-import { findPresetTarget } from "../src/helpers/findPresetTarget";
+import { collectOptions, initFormatPicker } from "../src/chameleonx/pickerClient";
 import { ct } from "../src/i18n/client";
 
 // ── State ──────────────────────────────────────────────────────────────────────
@@ -132,7 +125,6 @@ function handleFile(file: File): void {
         // SECURE: server-rendered HTML fragment from trusted /conversions endpoint (no user input)
         selectContainer.innerHTML = html;
         updateSearchBar();
-        applyPresetTarget();
       })
       .catch(console.error);
   }
@@ -143,120 +135,17 @@ function handleFile(file: File): void {
   uploadFile(file);
 }
 
-// ── Search / format selection ──────────────────────────────────────────────────
-const updateSearchBar = (): void => {
-  const convertToInput = document.querySelector<HTMLInputElement>(
-    "input[name='convert_to_search']",
-  )!;
-  const convertToPopup = document.querySelector<HTMLDivElement>(".convert_to_popup")!;
-  const convertToGroupElements = document.querySelectorAll<HTMLElement>(".convert_to_group");
-  const convertToGroups: Record<string, [HTMLElement[], HTMLElement]> = {};
-  const convertToElement = document.querySelector<HTMLSelectElement>("select[name='convert_to']")!;
-
-  const showMatching = (search: string): void => {
-    for (const [, groupElement] of Object.values(convertToGroups)) {
-      let matchingTargetsFound = 0;
-      for (const target of convertToGroups[groupElement.dataset.converter ?? ""]?.[0] ?? []) {
-        if (target.dataset.target?.includes(search)) {
-          matchingTargetsFound++;
-          target.classList.remove("hidden");
-          target.classList.add("flex");
-        } else {
-          target.classList.add("hidden");
-          target.classList.remove("flex");
-        }
-      }
-
-      if (matchingTargetsFound === 0) {
-        groupElement.classList.add("hidden");
-        groupElement.classList.remove("flex");
-      } else {
-        groupElement.classList.remove("hidden");
-        groupElement.classList.add("flex");
-      }
-    }
-  };
-
-  for (const groupElement of Array.from(convertToGroupElements)) {
-    const groupName = groupElement.dataset.converter ?? "";
-
-    const targets: HTMLElement[] = Array.from(
-      groupElement.querySelectorAll<HTMLElement>(".target"),
-    );
-
-    for (const target of targets) {
-      // Keep focus in the search input so the popup does not close before the click lands.
-      target.addEventListener("mousedown", (e: MouseEvent) => e.preventDefault());
-      target.addEventListener("click", () => {
-        if (target.dataset.value && convertToElement) {
-          convertToElement.value = target.dataset.value;
-        }
-        convertToInput.value = targetLabel(target); // ChameleonX
-        targetPicked(target);
-        formatSelected = true;
-        if (pendingFiles === 0 && fileNames.length > 0) {
-          convertButton.disabled = false;
-        }
-        showMatching("");
-      });
-    }
-
-    convertToGroups[groupName] = [targets, groupElement];
-  }
-
-  convertToInput.addEventListener("input", (e: Event) => {
-    showMatching((e.target as HTMLInputElement).value.toLowerCase());
-  });
-
-  convertToInput.addEventListener("search", () => {
-    // when the user clears the search bar using the 'x' button
-    convertButton.disabled = true;
-    formatSelected = false;
-  });
-
-  convertToInput.addEventListener("blur", (e: FocusEvent) => {
-    // Keep the popup open even when clicking on a target button
-    // for a split second to allow the click to go through
-    if ((e.relatedTarget as HTMLElement)?.classList?.contains("target")) {
-      return;
-    }
-
-    convertToPopup.classList.add("hidden");
-    convertToPopup.classList.remove("flex");
-  });
-
-  convertToInput.addEventListener("focus", () => {
-    convertToPopup.classList.remove("hidden");
-    convertToPopup.classList.add("flex");
-  });
+// ── Format selection ───────────────────────────────────────────────────────────
+// ChameleonX: an output-format dropdown and a tool dropdown (src/chameleonx/pickerClient.ts)
+// replace upstream's search popup.
+const formatChanged = (selected: boolean): void => {
+  formatSelected = selected;
+  convertButton.disabled = !(selected && pendingFiles === 0 && fileNames.length > 0);
 };
 
-// ── Pre-selection via ?to=<format>&converter=<name> ───────────────────────────
-const applyPresetTarget = (): void => {
-  const buttons = Array.from(document.querySelectorAll<HTMLElement>(".target")).map((el) => ({
-    target: el.dataset.target ?? "",
-    converter: el.dataset.converter ?? "",
-    value: el.dataset.value ?? "",
-  }));
-  const match = findPresetTarget(buttons, defaultTo, defaultConverter);
-  if (!match) return;
-
-  const convertToEl = document.querySelector<HTMLSelectElement>("select[name='convert_to']");
-  const convertToInputEl = document.querySelector<HTMLInputElement>(
-    "input[name='convert_to_search']",
-  );
-  if (!convertToEl || !convertToInputEl) return;
-
-  convertToEl.value = match.value;
-  const button = buttonFor(match.value); // ChameleonX
-  convertToInputEl.value = button
-    ? targetLabel(button)
-    : `${match.target} ${ct("convert.using")} ${match.converter}`;
-  targetPicked(button);
-  formatSelected = true;
-  if (pendingFiles === 0 && fileNames.length > 0) {
-    convertButton.disabled = false;
-  }
+// Pre-selection via ?to=<format>&converter=<name> happens in initFormatPicker.
+const updateSearchBar = (): void => {
+  initFormatPicker(formatChanged, defaultTo, defaultConverter);
 };
 
 // ── File input change ──────────────────────────────────────────────────────────
@@ -394,4 +283,3 @@ formConvert.addEventListener("submit", () => {
 
 // ── Init ───────────────────────────────────────────────────────────────────────
 updateSearchBar();
-initPickerSearch(); // ChameleonX

@@ -21,3 +21,10 @@ function fileHash(file: string): string {
 }
 
 export const assetUrl = (webroot: string, file: string) => `${webroot}/${file}?v=${fileHash(file)}`;
+
+/**
+ * Folder for a client bundle whose URL changes with its content: `${dir}/script.js` is served by
+ * the /v/:hash/:file route in src/pages/root.tsx. (A "?v=" query would break upstream's test that
+ * finds the bundles pages load.)
+ */
+export const scriptDir = (webroot: string, file: string) => `${webroot}/v/${fileHash(file)}`;

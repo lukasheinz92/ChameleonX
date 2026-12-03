@@ -229,7 +229,7 @@ describe("GET /results/:jobId", () => {
 
     expect(body).toStartWith("<!doctype html>");
     expect(body).toContain("<title>ConvertX | Result</title>");
-    expect(body).toContain('<script src="/results.js" defer');
+    expect(body).toMatch(/<script src="\/v\/\w+\/results.js" defer/); // ChameleonX: hashed URL
   });
 });
 

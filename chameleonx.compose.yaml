@@ -24,10 +24,8 @@ services:
       - TZ=Europe/Prague
       - BRANDING=ChameleonX
       - UI_LANGUAGE=cs # default UI language until someone picks CZ/EN in the header
-      # true = log in to convert; false = anyone who can reach the site can convert (default)
-      - ACCOUNT_REQUIRED=false
-      # true = people pick the converter (ffmpeg, vips, ...) per format; false = picked automatically
-      - CONVERTER_CHOICE=false
+      # true = no account needed, anyone who can reach the site can convert; false = log in first
+      - ALLOW_UNAUTHENTICATED=true
       - ACCOUNT_REGISTRATION=false
       - HTTP_ALLOWED=false
       - AUTO_DELETE_EVERY_N_HOURS=24

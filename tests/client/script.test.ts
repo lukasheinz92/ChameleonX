@@ -12,24 +12,23 @@ const page = `
     <input type="hidden" name="file_names" />
     <input type="file" multiple />
     <table><tbody id="file-list"></tbody></table>
-    <input name="convert_to_search" />
-    <div class="select_container"><div class="convert_to_popup hidden"></div></div>
+    <div class="select_container"></div>
     <input type="submit" value="Convert" disabled />
   </form>`;
 
+// ChameleonX: a format dropdown and a tool dropdown instead of upstream's search popup
 const fragment = `
-  <article class="convert_to_popup hidden">
-    <article class="convert_to_group flex" data-converter="ffmpeg">
-      <button class="target" type="button" data-value="mp3,ffmpeg" data-target="mp3" data-converter="ffmpeg">mp3</button>
-      <button class="target" type="button" data-value="wav,ffmpeg" data-target="wav" data-converter="ffmpeg">wav</button>
-    </article>
-    <article class="convert_to_group flex" data-converter="other">
-      <button class="target" type="button" data-value="wav,other" data-target="wav" data-converter="other">wav</button>
-    </article>
-  </article>
-  <select name="convert_to"><option value="">Convert to</option>
-    <option value="mp3,ffmpeg">mp3</option><option value="wav,ffmpeg">wav</option><option value="wav,other">wav</option>
-  </select>`;
+  <div class="cx-picker">
+    <select id="cx-format">
+      <option value="" selected disabled>Choose a format…</option>
+      <optgroup label="Audio">
+        <option value="mp3" data-category="audio" data-tools="ffmpeg">mp3</option>
+        <option value="wav" data-category="audio" data-tools="ffmpeg,other">wav</option>
+      </optgroup>
+    </select>
+    <select id="cx-tool" disabled><option value="">—</option></select>
+    <input type="hidden" name="convert_to" value="" />
+  </div>`;
 
 const submit = () => document.querySelector<HTMLInputElement>("input[type='submit']")!;
 const dropFile = (name: string) => {
@@ -38,6 +37,17 @@ const dropFile = (name: string) => {
   document.getElementById("dropzone")!.dispatchEvent(event);
 };
 const settle = () => Bun.sleep(10);
+const formatSelect = () => document.querySelector<HTMLSelectElement>("#cx-format")!;
+const toolSelect = () => document.querySelector<HTMLSelectElement>("#cx-tool")!;
+const convertTo = () => document.querySelector<HTMLInputElement>("input[name=convert_to]")!.value;
+const pick = (format: string, tool?: string) => {
+  formatSelect().value = format;
+  formatSelect().dispatchEvent(new Event("change"));
+  if (tool) {
+    toolSelect().value = tool;
+    toolSelect().dispatchEvent(new Event("change"));
+  }
+};
 
 async function start(url = "http://localhost/") {
   env = setupClient(page, url);
@@ -60,7 +70,7 @@ describe("script.ts", () => {
       fileType: "wav",
       fileName: "song.wav",
     });
-    expect(document.querySelectorAll(".target")).toHaveLength(3);
+    expect(formatSelect().querySelectorAll("option:not([value=''])")).toHaveLength(2);
   });
 
   test("passes the full file name so compound extensions can be resolved by the server", async () => {
@@ -100,14 +110,10 @@ describe("script.ts", () => {
     expect(document.querySelector("#file-list progress")).toBeNull();
     expect(submit().disabled).toBe(true);
 
-    document.querySelector<HTMLElement>(".target[data-value='mp3,ffmpeg']")!.click();
+    pick("mp3");
     expect(submit().disabled).toBe(false);
-    expect(document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!.value).toBe(
-      "mp3 using ffmpeg",
-    );
-    expect(document.querySelector<HTMLSelectElement>("select[name=convert_to]")!.value).toBe(
-      "mp3,ffmpeg",
-    );
+    expect(toolSelect().value).toBe("ffmpeg");
+    expect(convertTo()).toBe("mp3,ffmpeg");
   });
 
   test("writes the file names into the form on submit", async () => {
@@ -144,12 +150,9 @@ describe("script.ts", () => {
       dropFile("a.mp3");
       await settle();
 
-      expect(document.querySelector<HTMLSelectElement>("select[name=convert_to]")!.value).toBe(
-        "wav,other",
-      );
-      expect(document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!.value).toBe(
-        "wav using other",
-      );
+      expect(convertTo()).toBe("wav,other");
+      expect(formatSelect().value).toBe("wav");
+      expect(toolSelect().value).toBe("other");
     });
 
     test("falls back to the first converter offering the format", async () => {
@@ -157,9 +160,7 @@ describe("script.ts", () => {
       dropFile("a.mp3");
       await settle();
 
-      expect(document.querySelector<HTMLSelectElement>("select[name=convert_to]")!.value).toBe(
-        "wav,ffmpeg",
-      );
+      expect(convertTo()).toBe("wav,ffmpeg");
     });
 
     test("ignores unknown formats", async () => {
@@ -167,9 +168,8 @@ describe("script.ts", () => {
       dropFile("a.mp3");
       await settle();
 
-      expect(document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!.value).toBe(
-        "",
-      );
+      expect(convertTo()).toBe("");
+      expect(formatSelect().value).toBe("");
     });
   });
 
@@ -223,112 +223,44 @@ describe("script.ts", () => {
     expect(document.querySelector("#file-list td")!.textContent).toBe("pick.wav");
   });
 
-  describe("format search", () => {
-    const visible = () =>
-      Array.from(document.querySelectorAll<HTMLElement>(".target"))
-        .filter((t) => !t.classList.contains("hidden"))
-        .map((t) => t.dataset.value);
-    const search = (value: string) => {
-      const input = document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!;
-      input.value = value;
-      input.dispatchEvent(new Event("input"));
-    };
-
-    test("filters targets and hides converter groups without matches", async () => {
+  describe("format and tool dropdowns", () => {
+    test("lists the tools for the chosen format, recommended first and preselected", async () => {
       await start();
       dropFile("a.mp3");
       await settle();
+      expect(toolSelect().disabled).toBe(true);
 
-      search("mp");
-      expect(visible()).toEqual(["mp3,ffmpeg"]);
-      const groups = document.querySelectorAll<HTMLElement>(".convert_to_group");
-      expect(groups[0]!.classList.contains("hidden")).toBe(false);
-      expect(groups[1]!.classList.contains("hidden")).toBe(true);
+      pick("wav");
 
-      search("");
-      expect(visible()).toHaveLength(3);
+      expect(toolSelect().disabled).toBe(false);
+      expect(Array.from(toolSelect().options).map((o) => o.textContent)).toEqual([
+        "ffmpeg (recommended)",
+        "other",
+      ]);
+      expect(convertTo()).toBe("wav,ffmpeg");
     });
 
-    test("shows the popup on focus and hides it on blur", async () => {
-      await start();
-      dropFile("a.mp3");
-      await settle();
-      const input = document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!;
-      const popup = document.querySelector<HTMLElement>(".convert_to_popup")!;
-
-      input.dispatchEvent(new Event("focus"));
-      expect(popup.classList.contains("hidden")).toBe(false);
-      input.dispatchEvent(new Event("blur"));
-      expect(popup.classList.contains("hidden")).toBe(true);
-    });
-
-    test("keeps the popup open when focus moves to a target", async () => {
-      await start();
-      dropFile("a.mp3");
-      await settle();
-      const input = document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!;
-      const popup = document.querySelector<HTMLElement>(".convert_to_popup")!;
-
-      input.dispatchEvent(new Event("focus"));
-      const blur = new Event("blur") as Event & { relatedTarget: unknown };
-      blur.relatedTarget = document.querySelector(".target");
-      input.dispatchEvent(blur);
-      expect(popup.classList.contains("hidden")).toBe(false);
-    });
-
-    test("disables Convert again when the search is cleared", async () => {
+    test("changing the tool changes the conversion", async () => {
       await start();
       dropFile("a.mp3");
       await settle();
       env.xhrs[0]!.responseText = "{}";
       env.xhrs[0]!.onload!();
-      document.querySelector<HTMLElement>(".target")!.click();
-      expect(submit().disabled).toBe(false);
 
-      document
-        .querySelector<HTMLInputElement>("input[name=convert_to_search]")!
-        .dispatchEvent(new Event("search"));
+      pick("wav", "other");
+
+      expect(convertTo()).toBe("wav,other");
+      expect(submit().disabled).toBe(false);
+    });
+
+    test("keeps Convert disabled while the upload is running", async () => {
+      await start();
+      dropFile("a.mp3");
+      await settle();
+
+      pick("wav");
+
       expect(submit().disabled).toBe(true);
-    });
-  });
-
-  describe("target selection", () => {
-    test("works with keyboard activation, which only fires click", async () => {
-      await start();
-      dropFile("a.wav");
-      await settle();
-      env.xhrs[0]!.responseText = "{}";
-      env.xhrs[0]!.onload!();
-
-      document.querySelector<HTMLElement>(".target[data-value='wav,other']")!.click();
-
-      expect(submit().disabled).toBe(false);
-      expect(document.querySelector<HTMLSelectElement>("select[name=convert_to]")!.value).toBe(
-        "wav,other",
-      );
-    });
-
-    test("keeps focus in the search input while the mouse is pressed on a target", async () => {
-      await start();
-      dropFile("a.wav");
-      await settle();
-
-      const event = new MouseEvent("mousedown", { cancelable: true, bubbles: true });
-      document.querySelector<HTMLElement>(".target")!.dispatchEvent(event);
-
-      expect(event.defaultPrevented).toBe(true);
-    });
-
-    test("binds the popup behaviour to the popup rendered by the server", async () => {
-      await start();
-      dropFile("a.mp3");
-      await settle();
-      const input = document.querySelector<HTMLInputElement>("input[name=convert_to_search]")!;
-
-      input.dispatchEvent(new Event("focus"));
-
-      expect(document.querySelectorAll(".convert_to_popup")).toHaveLength(1);
-      expect(document.querySelector(".convert_to_popup")!.classList.contains("hidden")).toBe(false);
     });
   });
 
@@ -429,7 +361,7 @@ describe("script.ts", () => {
       await settle();
       env.xhrs[0]!.responseText = "{}";
       env.xhrs[0]!.onload!();
-      document.querySelector<HTMLElement>(".target")!.click();
+      pick("mp3");
       env.respondWith({ message: "File deleted successfully." });
       document.querySelector<HTMLButtonElement>("#file-list button")!.click();
       await settle();

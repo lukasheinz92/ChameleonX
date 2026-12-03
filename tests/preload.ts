@@ -28,10 +28,7 @@ for (const name of [
   delete process.env[name];
 }
 
-// ChameleonX defaults to no accounts and automatic converter choice. Upstream's tests expect
-// accounts and per-converter targets, so keep their behaviour; tests/chameleonx covers ours.
-process.env.ACCOUNT_REQUIRED = "true";
-process.env.CONVERTER_CHOICE = "true";
+// ChameleonX: tests expect the server's default language (English).
 delete process.env.UI_LANGUAGE;
 
 // TZ is read as TIMEZONE for the times on the history page. Deleting it would not help:

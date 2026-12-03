@@ -1,4 +1,4 @@
-// "Conversion settings" panel on the convert page. Hidden until a target is picked; the browser
+// Step 3 "Output parameters" on the convert page. Hidden until a format is chosen; the browser
 // (src/chameleonx/pickerClient.ts) shows the sections for the target's category and sends the
 // chosen values as JSON in the hidden "options" field.
 
@@ -56,17 +56,17 @@ const Section = ({ kind, children }: { kind: string; children: JSX.Element[] }) 
 export const ConversionOptionsPanel = ({ lang }: { lang: Lang }) => {
   const t = (key: MessageKey) => translate(lang, key);
   return (
-    <div
-      id="cx-options"
-      class="mt-5 hidden rounded-xl border border-neutral-700/70 bg-neutral-900/50 p-4"
-    >
-      <div class="mb-3">
-        <h3 class="text-sm font-semibold text-neutral-200" safe>
-          {t("options.title")}
-        </h3>
-        <p class="text-xs text-neutral-500" safe>
-          {t("options.hint")}
-        </p>
+    <article id="cx-options" class="article hidden w-full">
+      <div class="mb-4 flex items-center gap-3">
+        <span class="step">3</span>
+        <div>
+          <h2 class="text-lg font-semibold text-neutral-100" safe>
+            {t("options.title")}
+          </h2>
+          <p class="text-sm text-neutral-500" safe>
+            {t("options.hint")}
+          </p>
+        </div>
       </div>
       <Section kind="audio">
         <Field
@@ -129,6 +129,6 @@ export const ConversionOptionsPanel = ({ lang }: { lang: Lang }) => {
           values={IMAGE_MAX_SIZES.map((v) => [String(v), `${v} px`])}
         />
       </Section>
-    </div>
+    </article>
   );
 };

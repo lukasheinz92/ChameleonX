@@ -92,14 +92,16 @@ describe("GET / with accounts", () => {
     );
   });
 
-  test("offers every target of every converter", async () => {
+  // ChameleonX: the formats are loaded for the uploaded file (POST /conversions)
+  test("waits for a file before offering formats", async () => {
     const user = await createUser();
 
     const body = await (await request("/", { cookies: { auth: user.token } })).text();
 
     expect(body).toContain('action="/convert"');
-    expect(body).toContain('<option value="csv,vcf">csv</option>');
-    expect(body).toContain('data-value="png,inkscape"');
+    expect(body).toContain("Add a file first");
+    expect(body).toContain('<input type="hidden" name="convert_to" value=""');
+    expect(body).toMatch(/<script src="\/v\/\w+\/script.js" defer>/);
   });
 
   test("links the account and logoff pages in the header", async () => {

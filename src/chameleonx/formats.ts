@@ -140,7 +140,8 @@ const COMPATIBLE: Record<Category, Category[]> = {
   presentation: ["presentation", "print", "image"],
   ebook: ["ebook", "document", "print"],
   audio: ["audio"],
-  video: ["video", "audio", "image", "subtitle"],
+  // frames/subtitles out of a video need extra choices (which frame, which track): not offered
+  video: ["video", "audio"],
   subtitle: ["subtitle"],
   data: ["data", "spreadsheet"],
   model: ["model"],
@@ -285,7 +286,13 @@ export function recommendedConverter(from: string, to: string, candidates: strin
 }
 
 // --- picker data -----------------------------------------------------------------------------
-export type SimpleTarget = { target: string; converter: string; popular: boolean };
+/** A target format; `converter` is the recommended one, `converters` all that can do it. */
+export type SimpleTarget = {
+  target: string;
+  converter: string;
+  converters: string[];
+  popular: boolean;
+};
 
 /**
  * Targets for the simple picker: compatible formats only, each once (aliases folded), grouped by
@@ -313,9 +320,11 @@ export function simpleTargets(
     const category = categoryOf(target, converters[0]);
     if (!category) continue;
     const entries = groups.get(category) ?? [];
+    const recommended = recommendedConverter(from, target, converters);
     entries.push({
       target,
-      converter: recommendedConverter(from, target, converters),
+      converter: recommended,
+      converters: [recommended, ...converters.filter((c) => c !== recommended)],
       popular: isPopular(target),
     });
     groups.set(category, entries);
@@ -331,17 +340,4 @@ export function simpleTargets(
       category,
       groups.get(category)!.sort((a, b) => byPopularity(a.target, b.target)),
     ]);
-}
-
-/** Per-converter targets (CONVERTER_CHOICE=true), filtered to compatible formats. */
-export function compatibleTargets(
-  from: string,
-  targetsByConverter: Record<string, string[]>,
-): Record<string, string[]> {
-  const result: Record<string, string[]> = {};
-  for (const [converter, targets] of Object.entries(targetsByConverter)) {
-    const kept = targets.filter((target) => isCompatible(from, target, converter));
-    if (kept.length > 0) result[converter] = kept.sort(byPopularity);
-  }
-  return result;
 }

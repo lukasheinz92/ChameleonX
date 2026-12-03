@@ -5,6 +5,7 @@ import { Header } from "../components/header";
 import { StatusBadge } from "../components/statusBadge";
 import db from "../db/db";
 import { Filename, Jobs } from "../db/types";
+import { scriptDir } from "../helpers/assetUrl";
 import { buildDownloadUrl } from "../helpers/buildDownloadUrl";
 import { ALLOW_UNAUTHENTICATED, BRANDING, HIDE_HISTORY, WEBROOT } from "../helpers/env";
 import { type Lang, translate, translator } from "../i18n/messages";
@@ -13,6 +14,9 @@ import { DeleteIcon } from "../icons/delete";
 import { DownloadIcon } from "../icons/download";
 import { EyeIcon } from "../icons/eye";
 import { userService } from "./user";
+
+// ChameleonX: content-hashed URL of the client bundle
+const jsDir = scriptDir(WEBROOT, "results.js");
 
 function ResultsArticle({
   job,
@@ -211,7 +215,7 @@ export const results = new Elysia()
             >
               <ResultsArticle job={job} files={files} outputPath={outputPath} lang={lang} />
             </main>
-            <script src={`${WEBROOT}/results.js`} defer />
+            <script src={`${jsDir}/results.js`} defer />
           </>
         </BaseHtml>
       );

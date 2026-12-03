@@ -18,10 +18,10 @@ and arrive here automatically. ChameleonX adds its own interface on top.
 | Design | Simple dark/light theme | New look: cards, step-by-step convert page, status badges, gradient accents, mobile-friendly navigation |
 | Converters page | Not linked in the menu | In the menu, one collapsible card per converter with its formats |
 | History | Time only | Date and time in the chosen language, translated status badges, empty state |
-| Accounts | Login required by default | **No account needed** by default (`ACCOUNT_REQUIRED=false`) |
-| Target formats | Every format of every converter, grouped by converter | **Only compatible formats** (an image is never offered as audio), grouped by kind (images, audio, documents, …), popular formats first |
-| Converter | Picked by the user per format | **Picked automatically** (the best tool for each conversion); `CONVERTER_CHOICE=true` brings the choice back |
-| Conversion settings | None | **Audio bitrate, sample rate, channels; video resolution and quality; image quality and max. size** |
+| Accounts | Login required by default | No login on the pi-hub setup (`ALLOW_UNAUTHENTICATED=true` in the compose file) |
+| Target formats | Search popup with every format of every converter | **Format dropdown with compatible formats only** (an image is never offered as audio), grouped by kind, popular formats first |
+| Converter | Picked by the user per format | **Tool dropdown with the recommended tool preselected**; other tools that can do the format are one click away |
+| Output parameters | None | **Step 3 after picking a format: audio bitrate, sample rate, channels; video resolution and quality; image quality and max. size** |
 | Docker image | Full build of all converters | Small app layer on top of upstream's runtime image (`Dockerfile.chameleonx`), which makes rebuilds fast, also on a Raspberry Pi |
 
 ### Language selection
@@ -37,14 +37,15 @@ Dates on the history page follow the UI language (`cs-CZ` / `en-US`) unless `LAN
 All texts live in [`src/i18n/messages.ts`](../src/i18n/messages.ts). A test checks that both languages
 have the same keys.
 
-### Compatible formats and automatic converter
+### Output format and tool
 
-After a file is added, the picker shows only the formats that make sense for it, grouped by kind:
-images → images, vector graphics, PDF; audio → audio; video → video, audio (extract), images
-(frames), subtitles; documents → documents, PDF, e-books; and so on. Animated GIF/WebP can also
+After a file is added, the **Format** dropdown lists only the formats that make sense for it,
+grouped by kind: images → images, vector graphics, PDF; audio → audio; video → video and audio
+(extract the sound); documents → documents, PDF, e-books; and so on. Animated GIF/WebP can also
 become video. The rules are in [`src/chameleonx/formats.ts`](../src/chameleonx/formats.ts).
 
-Each format appears once. The converter that handles it is chosen by these rules:
+The **Tool** dropdown then lists every converter that can produce the format. The recommended one
+is preselected and marked; you can switch to another. Recommendations:
 
 | Conversion | Converter |
 |---|---|
@@ -62,12 +63,11 @@ Each format appears once. The converter that handles it is chosen by these rules
 | JSON, YAML, TOML, CSV, XML | dasel |
 | 3D models | Assimp |
 
-Anything else falls back to upstream's converter order. With `CONVERTER_CHOICE=true` the picker
-groups targets by converter again (still compatible formats only).
+Anything else falls back to upstream's converter order.
 
-### Conversion settings
+### Output parameters
 
-After picking a target, a "Conversion settings" panel shows the options that apply to it.
+After picking a format, step 3 "Output parameters" shows the parameters that apply to it.
 "Automatic" leaves the tool's defaults:
 
 | Target | Settings |
@@ -80,8 +80,8 @@ After picking a target, a "Conversion settings" panel shows the options that app
 
 Values are checked against fixed lists on the server
 ([`src/chameleonx/options.ts`](../src/chameleonx/options.ts)), so nothing typed by a user reaches a
-command line. Settings are used by ffmpeg, vips, ImageMagick and GraphicsMagick; other converters
-ignore them.
+command line. Audio/video parameters are applied by ffmpeg, image parameters by vips, ImageMagick
+and GraphicsMagick; with another tool selected the step is hidden.
 
 ## Staying in sync with upstream
 
@@ -123,22 +123,22 @@ docker compose up -d --build     # .env selects chameleonx.compose.yaml
   through a reverse proxy at `http://chameleonx:3000`
 - secrets such as `JWT_SECRET` go in `/mnt/dietpi_userdata/appdata/chameleonx/chameleonx.env`, which
   is optional (without it every restart logs everybody out)
+- `ALLOW_UNAUTHENTICATED=true`: no login needed (upstream's variable, upstream default `false`)
 - `--build` also pulls the newest `ghcr.io/c4illin/convertx:main` runtime image, so the converters
   update together with the app
 
 > [!WARNING]
-> With `ACCOUNT_REQUIRED=false` (the default) anyone who can open the site can convert files on
-> your server. On a public address, restrict access in the reverse proxy (an access list for your
-> LAN or basic auth), or set `ACCOUNT_REQUIRED=true`. With accounts on, the first visitor of a fresh
-> install creates the admin account, and further registration is off (`ACCOUNT_REGISTRATION=false`).
+> With `ALLOW_UNAUTHENTICATED=true` (set in `chameleonx.compose.yaml`) anyone who can open the
+> site can convert files on your server. On a public address, restrict access in the reverse proxy
+> (an access list for your LAN or basic auth), or set it to `false`. With accounts on, the first
+> visitor of a fresh install creates the admin account, and further registration is off
+> (`ACCOUNT_REGISTRATION=false`).
 
 All of upstream's environment variables work unchanged (see the root [`README.md`](../README.md)). ChameleonX adds:
 
 | Name | Default | Description |
 |---|---|---|
 | `UI_LANGUAGE` | *(browser language)* | Default UI language, `cs` or `en`. The CZ/EN switch overrides it per browser. |
-| `ACCOUNT_REQUIRED` | `false` | `true`: log in to convert. `false`: no account needed. Replaces upstream's `ALLOW_UNAUTHENTICATED` (still read when `ACCOUNT_REQUIRED` is not set). |
-| `CONVERTER_CHOICE` | `false` | `true`: people pick the converter per format. `false`: each format once, converter chosen automatically. |
 
 ## Development
 

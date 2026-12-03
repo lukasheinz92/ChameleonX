@@ -1,12 +1,10 @@
-import { accountRequired } from "../chameleonx/settings";
-
 export const ACCOUNT_REGISTRATION =
   process.env.ACCOUNT_REGISTRATION?.toLowerCase() === "true" || false;
 
 export const HTTP_ALLOWED = process.env.HTTP_ALLOWED?.toLowerCase() === "true" || false;
 
-// ChameleonX: ACCOUNT_REQUIRED (default false) decides; ALLOW_UNAUTHENTICATED is the fallback.
-export const ALLOW_UNAUTHENTICATED = !accountRequired();
+export const ALLOW_UNAUTHENTICATED =
+  process.env.ALLOW_UNAUTHENTICATED?.toLowerCase() === "true" || false;
 
 export const AUTO_DELETE_EVERY_N_HOURS = process.env.AUTO_DELETE_EVERY_N_HOURS
   ? Number(process.env.AUTO_DELETE_EVERY_N_HOURS)
