@@ -1,5 +1,6 @@
 import { execFile as execFileOriginal } from "node:child_process";
 
+import { magickOptionArgs } from "../chameleonx/options";
 import { ExecFileFn } from "./types";
 
 // declare possible conversions
@@ -477,6 +478,9 @@ export function convert(
   // Apply EXIF orientation so photos (e.g. from phones) don't end up sideways
   // when converted to formats where the orientation tag is lost or ignored
   outputArgs.push("-auto-orient");
+
+  // ChameleonX: quality / size limit from the conversion options
+  outputArgs.push(...magickOptionArgs(options, convertTo));
 
   return new Promise((resolve, reject) => {
     execFile(

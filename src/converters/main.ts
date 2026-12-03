@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { Cookie } from "elysia";
 
+import type { ConversionOptions } from "../chameleonx/options";
 import db from "../db/db";
 import { MAX_CONVERT_PROCESS } from "../helpers/env";
 import {
@@ -174,6 +175,7 @@ export async function handleConvert(
   convertTo: string,
   converterName: string,
   jobId: Cookie<string | undefined>,
+  options: ConversionOptions = {}, // ChameleonX: bitrate, quality, ...
 ) {
   const query = db.query(
     "INSERT INTO file_names (job_id, file_name, output_file_name, status) VALUES (?1, ?2, ?3, ?4)",
@@ -191,7 +193,7 @@ export async function handleConvert(
       const targetPath = `${userOutputDir}${newFileName}`;
       toProcess.push(
         new Promise((resolve, reject) => {
-          mainConverter(filePath, fileType, convertTo, targetPath, {}, converterName)
+          mainConverter(filePath, fileType, convertTo, targetPath, options, converterName)
             .then((r) => {
               if (jobId.value) {
                 const dir = path.dirname(targetPath);

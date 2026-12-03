@@ -28,6 +28,12 @@ for (const name of [
   delete process.env[name];
 }
 
+// ChameleonX defaults to no accounts and automatic converter choice. Upstream's tests expect
+// accounts and per-converter targets, so keep their behaviour; tests/chameleonx covers ours.
+process.env.ACCOUNT_REQUIRED = "true";
+process.env.CONVERTER_CHOICE = "true";
+delete process.env.UI_LANGUAGE;
+
 // TZ is read as TIMEZONE for the times on the history page. Deleting it would not help:
 // Bun would fall back to the system timezone instead of bun test's UTC default (or keep
 // the shell's zone). Assigning it switches the runtime timezone as well, so pin it.

@@ -18,6 +18,10 @@ and arrive here automatically. ChameleonX adds its own interface on top.
 | Design | Simple dark/light theme | New look: cards, step-by-step convert page, status badges, gradient accents, mobile-friendly navigation |
 | Converters page | Not linked in the menu | In the menu, one collapsible card per converter with its formats |
 | History | Time only | Date and time in the chosen language, translated status badges, empty state |
+| Accounts | Login required by default | **No account needed** by default (`ACCOUNT_REQUIRED=false`) |
+| Target formats | Every format of every converter, grouped by converter | **Only compatible formats** (an image is never offered as audio), grouped by kind (images, audio, documents, …), popular formats first |
+| Converter | Picked by the user per format | **Picked automatically** (the best tool for each conversion); `CONVERTER_CHOICE=true` brings the choice back |
+| Conversion settings | None | **Audio bitrate, sample rate, channels; video resolution and quality; image quality and max. size** |
 | Docker image | Full build of all converters | Small app layer on top of upstream's runtime image (`Dockerfile.chameleonx`), which makes rebuilds fast, also on a Raspberry Pi |
 
 ### Language selection
@@ -32,6 +36,52 @@ The UI language is chosen in this order:
 Dates on the history page follow the UI language (`cs-CZ` / `en-US`) unless `LANGUAGE` is set explicitly.
 All texts live in [`src/i18n/messages.ts`](../src/i18n/messages.ts). A test checks that both languages
 have the same keys.
+
+### Compatible formats and automatic converter
+
+After a file is added, the picker shows only the formats that make sense for it, grouped by kind:
+images → images, vector graphics, PDF; audio → audio; video → video, audio (extract), images
+(frames), subtitles; documents → documents, PDF, e-books; and so on. Animated GIF/WebP can also
+become video. The rules are in [`src/chameleonx/formats.ts`](../src/chameleonx/formats.ts).
+
+Each format appears once. The converter that handles it is chosen by these rules:
+
+| Conversion | Converter |
+|---|---|
+| Audio, video, subtitles | ffmpeg |
+| Raster images (png, jpg, webp, avif, tiff, …) | vips, then ImageMagick |
+| HEIC / AVIF input | vips, then libheif |
+| JPEG XL | libjxl |
+| Raster → SVG | vtracer, then potrace |
+| SVG / vector input | Inkscape, then resvg |
+| PDF → images / vector / PS | ImageMagick / Inkscape / pdftops |
+| PDF → Markdown, text | MarkItDown |
+| Office documents, spreadsheets, presentations | LibreOffice |
+| Markup (Markdown, HTML, LaTeX, …) | Pandoc |
+| E-books | Calibre |
+| JSON, YAML, TOML, CSV, XML | dasel |
+| 3D models | Assimp |
+
+Anything else falls back to upstream's converter order. With `CONVERTER_CHOICE=true` the picker
+groups targets by converter again (still compatible formats only).
+
+### Conversion settings
+
+After picking a target, a "Conversion settings" panel shows the options that apply to it.
+"Automatic" leaves the tool's defaults:
+
+| Target | Settings |
+|---|---|
+| Lossy audio (mp3, aac, m4a, ogg, opus, …) | bitrate 64–320 kbps, sample rate, mono/stereo |
+| Lossless audio (flac, wav, …) | sample rate, mono/stereo |
+| Video (mp4, mkv, mov, webm) | max. resolution (never upscales), quality (CRF 18 / 23 / 28), audio bitrate |
+| Lossy images (jpg, webp, avif, heic, jxl) | quality, max. size of the longer side (never upscales) |
+| Other images (png, tiff, …) | max. size |
+
+Values are checked against fixed lists on the server
+([`src/chameleonx/options.ts`](../src/chameleonx/options.ts)), so nothing typed by a user reaches a
+command line. Settings are used by ffmpeg, vips, ImageMagick and GraphicsMagick; other converters
+ignore them.
 
 ## Staying in sync with upstream
 
@@ -77,15 +127,18 @@ docker compose up -d --build     # .env selects chameleonx.compose.yaml
   update together with the app
 
 > [!WARNING]
-> On a fresh install, the first visitor creates the admin account. Open the site and create your
-> account right after the first start. Registration of further accounts is off
-> (`ACCOUNT_REGISTRATION=false`).
+> With `ACCOUNT_REQUIRED=false` (the default) anyone who can open the site can convert files on
+> your server. On a public address, restrict access in the reverse proxy (an access list for your
+> LAN or basic auth), or set `ACCOUNT_REQUIRED=true`. With accounts on, the first visitor of a fresh
+> install creates the admin account, and further registration is off (`ACCOUNT_REGISTRATION=false`).
 
 All of upstream's environment variables work unchanged (see the root [`README.md`](../README.md)). ChameleonX adds:
 
 | Name | Default | Description |
 |---|---|---|
 | `UI_LANGUAGE` | *(browser language)* | Default UI language, `cs` or `en`. The CZ/EN switch overrides it per browser. |
+| `ACCOUNT_REQUIRED` | `false` | `true`: log in to convert. `false`: no account needed. Replaces upstream's `ALLOW_UNAUTHENTICATED` (still read when `ACCOUNT_REQUIRED` is not set). |
+| `CONVERTER_CHOICE` | `false` | `true`: people pick the converter per format. `false`: each format once, converter chosen automatically. |
 
 ## Development
 

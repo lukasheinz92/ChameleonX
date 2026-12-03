@@ -4,6 +4,8 @@ import {
   type ExecFileOptions,
 } from "node:child_process";
 
+import { ffmpegOptionArgs } from "../chameleonx/options";
+
 // ffmpeg streams continuous progress to stderr, so a long conversion overflows
 // execFile's 1 MB default maxBuffer and fails with "stderr maxBuffer length
 // exceeded" (issue #565). Raise it well above that. The options object must be
@@ -909,7 +911,15 @@ export async function convert(
   return new Promise((resolve, reject) => {
     execFile(
       "ffmpeg",
-      [...ffmpegArgs, "-i", filePath, ...ffmpegOutputArgs, ...extraArgs, targetPath],
+      [
+        ...ffmpegArgs,
+        "-i",
+        filePath,
+        ...ffmpegOutputArgs,
+        ...extraArgs,
+        ...ffmpegOptionArgs(options, convertTo), // ChameleonX: bitrate, resolution, ...
+        targetPath,
+      ],
       { maxBuffer: FFMPEG_MAX_BUFFER },
       (error, stdout, stderr) => {
         if (error) {

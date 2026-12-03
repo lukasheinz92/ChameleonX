@@ -4,6 +4,13 @@
 import { edenFetch } from "@elysiajs/eden";
 
 import type { App } from "../src";
+import {
+  buttonFor,
+  collectOptions,
+  initPickerSearch,
+  targetLabel,
+  targetPicked,
+} from "../src/chameleonx/pickerClient";
 import { findPresetTarget } from "../src/helpers/findPresetTarget";
 import { ct } from "../src/i18n/client";
 
@@ -184,7 +191,8 @@ const updateSearchBar = (): void => {
         if (target.dataset.value && convertToElement) {
           convertToElement.value = target.dataset.value;
         }
-        convertToInput.value = `${target.dataset.target ?? ""} ${ct("convert.using")} ${target.dataset.converter ?? ""}`;
+        convertToInput.value = targetLabel(target); // ChameleonX
+        targetPicked(target);
         formatSelected = true;
         if (pendingFiles === 0 && fileNames.length > 0) {
           convertButton.disabled = false;
@@ -240,7 +248,11 @@ const applyPresetTarget = (): void => {
   if (!convertToEl || !convertToInputEl) return;
 
   convertToEl.value = match.value;
-  convertToInputEl.value = `${match.target} ${ct("convert.using")} ${match.converter}`;
+  const button = buttonFor(match.value); // ChameleonX
+  convertToInputEl.value = button
+    ? targetLabel(button)
+    : `${match.target} ${ct("convert.using")} ${match.converter}`;
+  targetPicked(button);
   formatSelected = true;
   if (pendingFiles === 0 && fileNames.length > 0) {
     convertButton.disabled = false;
@@ -375,7 +387,11 @@ const uploadFile = (file: File): void => {
 formConvert.addEventListener("submit", () => {
   const hiddenInput = document.querySelector<HTMLInputElement>("input[name='file_names']")!;
   hiddenInput.value = JSON.stringify(fileNames);
+  // ChameleonX: conversion settings (bitrate, quality, ...)
+  const optionsInput = document.querySelector<HTMLInputElement>("input[name='options']");
+  if (optionsInput) optionsInput.value = collectOptions();
 });
 
 // ── Init ───────────────────────────────────────────────────────────────────────
 updateSearchBar();
+initPickerSearch(); // ChameleonX

@@ -1,5 +1,6 @@
 import { execFile as execFileOriginal } from "node:child_process";
 
+import { vipsArgs } from "../chameleonx/options";
 import { ExecFileFn } from "./types";
 
 // declare possible conversions
@@ -121,7 +122,9 @@ export function convert(
   }
 
   return new Promise((resolve, reject) => {
-    execFile("vips", [action, filePath, targetPath], (error, stdout, stderr) => {
+    // ChameleonX: quality / size limit from the conversion options
+    const args = vipsArgs(action, filePath, targetPath, convertTo, options);
+    execFile("vips", args, (error, stdout, stderr) => {
       if (error) {
         reject(`error: ${error}`);
       }

@@ -4,6 +4,7 @@ import { Elysia, t } from "elysia";
 import sanitize from "sanitize-filename";
 
 import { outputDir, uploadsDir } from "..";
+import { parseOptions } from "../chameleonx/options";
 import { getTargetsForConverter, handleConvert } from "../converters/main";
 import db from "../db/db";
 import { Jobs } from "../db/types";
@@ -86,7 +87,15 @@ export const convert = new Elysia().use(userService).post(
     );
 
     // Start the conversion process in the background
-    handleConvert(fileNames, userUploadsDir, userOutputDir, convertTo, converterName, jobId)
+    handleConvert(
+      fileNames,
+      userUploadsDir,
+      userOutputDir,
+      convertTo,
+      converterName,
+      jobId,
+      parseOptions(body.options), // ChameleonX
+    )
       .then(() => {
         // All conversions are done, update the job status to 'completed'
         if (jobId.value) {
@@ -107,6 +116,7 @@ export const convert = new Elysia().use(userService).post(
     body: t.Object({
       convert_to: t.String(),
       file_names: t.String(),
+      options: t.Optional(t.String()), // ChameleonX: JSON, see src/chameleonx/options.ts
     }),
     auth: true,
   },

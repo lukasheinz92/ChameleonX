@@ -24,9 +24,12 @@ services:
       - TZ=Europe/Prague
       - BRANDING=ChameleonX
       - UI_LANGUAGE=cs # default UI language until someone picks CZ/EN in the header
+      # true = log in to convert; false = anyone who can reach the site can convert (default)
+      - ACCOUNT_REQUIRED=false
+      # true = people pick the converter (ffmpeg, vips, ...) per format; false = picked automatically
+      - CONVERTER_CHOICE=false
       - ACCOUNT_REGISTRATION=false
       - HTTP_ALLOWED=false
-      - ALLOW_UNAUTHENTICATED=false
       - AUTO_DELETE_EVERY_N_HOURS=24
     volumes:
       - /mnt/dietpi_userdata/appdata/chameleonx/data:/app/data

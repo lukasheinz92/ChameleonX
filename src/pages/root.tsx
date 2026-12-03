@@ -3,9 +3,11 @@ import { randomInt } from "node:crypto";
 import { JWTPayloadSpec } from "@elysiajs/jwt";
 import { Elysia, t } from "elysia";
 
+import { converterChoice } from "../chameleonx/settings";
 import { BaseHtml } from "../components/base";
+import { ConversionOptionsPanel } from "../components/conversionOptions";
 import { Header } from "../components/header";
-import { TargetPicker } from "../components/targetPicker";
+import { EmptyTargetPicker, TargetPicker } from "../components/targetPicker";
 import { getAllTargets } from "../converters/main";
 import db from "../db/db";
 import { User } from "../db/types";
@@ -246,6 +248,7 @@ export const root = new Elysia()
                 class="relative mx-auto mb-[35vh] w-full max-w-5xl"
               >
                 <input type="hidden" name="file_names" id="file_names" />
+                <input type="hidden" name="options" id="cx-options-field" />
                 <article class="article w-full">
                   <div class="mb-4 flex items-center gap-3">
                     <span class="step">2</span>
@@ -287,8 +290,13 @@ export const root = new Elysia()
                     />
                   </div>
                   <div class="select_container relative">
-                    <TargetPicker targets={getAllTargets()} lang={lang} />
+                    {converterChoice() ? (
+                      <TargetPicker targets={getAllTargets()} lang={lang} />
+                    ) : (
+                      <EmptyTargetPicker lang={lang} />
+                    )}
                   </div>
+                  <ConversionOptionsPanel lang={lang} />
                 </article>
                 <input
                   class={`
