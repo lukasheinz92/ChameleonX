@@ -36,6 +36,7 @@ import { convert as convertVcf, properties as propertiesVcf } from "./vcf";
 import { convert as convertImage, properties as propertiesImage } from "./vips";
 import { convert as convertVtracer, properties as propertiesVtracer } from "./vtracer";
 import { convert as convertxelatex, properties as propertiesxelatex } from "./xelatex";
+import { saveError } from "../chameleonx/errors";
 
 // This should probably be reconstructed so that the functions are not imported instead the functions hook into this to make the converters more modular
 
@@ -296,6 +297,7 @@ async function mainConverter(
       `Failed to convert ${inputFilePath} from ${fileType} to ${convertTo} using ${converterName}.`,
       error,
     );
+    saveError(targetPath, error); // ChameleonX: shown on the results page
     return "Failed, check logs";
   }
 }

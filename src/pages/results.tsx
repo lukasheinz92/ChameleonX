@@ -2,6 +2,7 @@ import { Elysia } from "elysia";
 
 import { BaseHtml } from "../components/base";
 import { Header } from "../components/header";
+import { ConversionError } from "../components/conversionError";
 import { StatusBadge } from "../components/statusBadge";
 import db from "../db/db";
 import { Filename, Jobs } from "../db/types";
@@ -125,6 +126,12 @@ function ResultsArticle({
                   </td>
                   <td>
                     <StatusBadge status={file.status} lang={lang} />
+                    {conversionFailed ? (
+                      <ConversionError
+                        outputPath={`${outputPath}${file.output_file_name}`}
+                        lang={lang}
+                      />
+                    ) : null}
                   </td>
                   <td>
                     <div class="flex flex-row justify-end gap-1">

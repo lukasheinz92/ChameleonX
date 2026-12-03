@@ -76,6 +76,9 @@ const en = {
   "status.pending": "Pending",
   "status.not started": "Not started",
   "status.Failed, check logs": "Failed, check logs",
+  "error.show": "Show the reason",
+  "error.hint.noEncoder": "This tool can read this format but cannot write it. Choose another format or tool.",
+  "error.hint.badInput": "The input file looks damaged or is not what its extension says.",
   "status.File type not supported": "File type not supported",
 
   // history page
@@ -235,7 +238,10 @@ const cs: Record<MessageKey, string> = {
   "status.completed": "Dokončeno",
   "status.pending": "Probíhá",
   "status.not started": "Nezahájeno",
-  "status.Failed, check logs": "Selhalo, zkontrolujte logy",
+  "status.Failed, check logs": "Selhalo",
+  "error.show": "Zobrazit důvod",
+  "error.hint.noEncoder": "Tento nástroj umí formát číst, ale ne do něj zapisovat. Zvolte jiný formát nebo nástroj.",
+  "error.hint.badInput": "Vstupní soubor je zřejmě poškozený nebo neodpovídá své příponě.",
   "status.File type not supported": "Nepodporovaný typ souboru",
 
   "history.title": "Historie",

@@ -285,6 +285,14 @@ export function recommendedConverter(from: string, to: string, candidates: strin
   return pick ?? candidates[0]!;
 }
 
+/**
+ * Targets a converter lists but cannot produce with the tools in the image: the Debian ffmpeg has
+ * no encoder for the default codec of these formats ("Encoder not found"), e.g. oma = ATRAC3.
+ */
+const CANNOT_WRITE: Record<string, Set<string>> = {
+  ffmpeg: new Set(["oma"]),
+};
+
 // --- picker data -----------------------------------------------------------------------------
 /** A target format; `converter` is the recommended one, `converters` all that can do it. */
 export type SimpleTarget = {
@@ -307,6 +315,7 @@ export function simpleTargets(
   for (const [converter, targets] of Object.entries(targetsByConverter)) {
     for (const target of targets) {
       if (canonical(target) === self || !isCompatible(from, target, converter)) continue;
+      if (CANNOT_WRITE[converter]?.has(target)) continue;
       const converters = candidates.get(target) ?? [];
       converters.push(converter);
       candidates.set(target, converters);
