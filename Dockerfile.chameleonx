@@ -1,0 +1,19 @@
+# ChameleonX image: builds only the app (server binary + public assets) from this fork and
+# drops it into upstream's runtime image, which already carries all converters
+# (LibreOffice, ffmpeg, TeX, Calibre, ...) for amd64 and arm64. Rebuilding is therefore quick,
+# also on a Raspberry Pi. Keep BUN_VERSION in step with upstream's Dockerfile / .bun-version.
+ARG BUN_VERSION=1.4.5
+ARG RUNTIME_IMAGE=ghcr.io/c4illin/convertx:main
+
+FROM oven/bun:${BUN_VERSION}-slim AS build
+WORKDIR /app
+COPY package.json bun.lock /app/
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bun run build:bin
+
+FROM ${RUNTIME_IMAGE}
+LABEL org.opencontainers.image.source="https://github.com/lukasheinz92/ChameleonX"
+LABEL org.opencontainers.image.title="ChameleonX"
+COPY --from=build /app/public/ /app/public/
+COPY --from=build /app/dist/convertx /app/convertx

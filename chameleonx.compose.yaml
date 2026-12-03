@@ -1,0 +1,44 @@
+# ChameleonX on pi-hub. Selected via COMPOSE_FILE in .env, so a plain `docker compose up -d`
+# in the checkout uses this file (upstream's compose.yaml is for development only).
+#
+# No published ports: reachable through nginx-proxy-manager -> http://chameleonx:3000
+# Secrets (JWT_SECRET) go into /mnt/dietpi_userdata/appdata/chameleonx/chameleonx.env (not in git).
+name: chameleonx
+
+services:
+  chameleonx:
+    build:
+      context: .
+      dockerfile: Dockerfile.chameleonx
+      # always start from the newest upstream runtime image (converters) on --build
+      pull: true
+    image: chameleonx:local
+    container_name: chameleonx
+    restart: unless-stopped
+    env_file:
+      - path: /mnt/dietpi_userdata/appdata/chameleonx/chameleonx.env
+        required: false
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Prague
+      - BRANDING=ChameleonX
+      - UI_LANGUAGE=cs # default UI language until someone picks CZ/EN in the header
+      - ACCOUNT_REGISTRATION=false
+      - HTTP_ALLOWED=false
+      - ALLOW_UNAUTHENTICATED=false
+      - AUTO_DELETE_EVERY_N_HOURS=24
+    volumes:
+      - /mnt/dietpi_userdata/appdata/chameleonx/data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/healthcheck"]
+      interval: 1m
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    networks:
+      - nginx-proxy-manager_default
+
+networks:
+  nginx-proxy-manager_default:
+    external: true
