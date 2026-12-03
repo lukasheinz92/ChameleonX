@@ -2,10 +2,13 @@ import { Elysia } from "elysia";
 
 import { BaseHtml } from "../components/base";
 import { Header } from "../components/header";
+import { StatusBadge } from "../components/statusBadge";
 import db from "../db/db";
 import { Filename, Jobs } from "../db/types";
 import { buildDownloadUrl } from "../helpers/buildDownloadUrl";
-import { ALLOW_UNAUTHENTICATED, BRANDING, WEBROOT } from "../helpers/env";
+import { ALLOW_UNAUTHENTICATED, BRANDING, HIDE_HISTORY, WEBROOT } from "../helpers/env";
+import { type Lang, translate, translator } from "../i18n/messages";
+import { i18n } from "../i18n/server";
 import { DeleteIcon } from "../icons/delete";
 import { DownloadIcon } from "../icons/download";
 import { EyeIcon } from "../icons/eye";
@@ -15,146 +18,152 @@ function ResultsArticle({
   job,
   files,
   outputPath,
+  lang,
 }: {
   job: Jobs;
   files: Filename[];
   outputPath: string;
+  lang: Lang;
 }) {
+  const tx = translator(lang);
   const isCompleted =
     job.status === "completed" || (job.status !== "pending" && files.length >= job.num_files);
   const progressMax = Math.max(job.num_files, files.length);
   const pendingStyle = isCompleted ? "" : "pointer-events: none;";
   const pendingAttrs = isCompleted ? "" : { disabled: true, "aria-busy": "true" };
+  const busyClass = isCompleted ? "" : "opacity-50";
 
   return (
     <article class="article">
-      <div class="mb-4 flex items-center justify-between">
-        <h1 class="text-xl">Results</h1>
-        <div class="flex flex-row gap-4">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-neutral-100" safe>
+            {tx("results.title")}
+          </h1>
+          <p class="text-sm text-neutral-500" safe>
+            {tx("results.progress", {
+              done: isCompleted ? progressMax : files.length,
+              total: progressMax,
+            })}
+          </p>
+        </div>
+        <div class="flex flex-row flex-wrap gap-2">
           <form action={`${WEBROOT}/delete/${job.id}`} method="POST">
             <button
               type="submit"
               style={pendingStyle}
-              class="flex btn-secondary flex-row gap-2 text-contrast"
+              class={`
+                btn-danger
+                ${busyClass}
+              `}
               {...pendingAttrs}
             >
-              <DeleteIcon /> <p>Delete</p>
+              <DeleteIcon /> <span safe>{tx("results.delete")}</span>
             </button>
           </form>
           <a
             style={pendingStyle}
             href={`${WEBROOT}/archive/${job.id}`}
             download={`converted_files_${job.id}.tar`}
-            class="flex btn-primary flex-row gap-2 text-contrast"
+            class={`
+              btn-secondary
+              ${busyClass}
+            `}
             {...pendingAttrs}
           >
-            <DownloadIcon /> <p>Tar</p>
+            <DownloadIcon /> <span safe>{tx("results.tar")}</span>
           </a>
-          <button class="flex btn-primary flex-row gap-2 text-contrast" data-action="download-all">
-            <DownloadIcon /> <p>All</p>
+          <button class="btn-primary" data-action="download-all">
+            <DownloadIcon /> <span safe>{tx("results.all")}</span>
           </button>
         </div>
       </div>
       <progress
         max={progressMax}
         {...(isCompleted ? { value: progressMax } : "")}
-        class={`
-          mb-4 inline-block h-2 w-full appearance-none overflow-hidden rounded-full border-0
-          bg-neutral-700 bg-none text-accent-500 accent-accent-500
-          [&::-moz-progress-bar]:bg-accent-500
-          [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:[background:none]
-          [&[value]::-webkit-progress-value]:bg-accent-500
-          [&[value]::-webkit-progress-value]:transition-[inline-size]
-        `}
+        class="mb-5 progress-bar"
       />
-      <table
-        class={`
-          w-full table-auto rounded-sm bg-neutral-900 text-left
-          [&_td]:p-4
-          [&_tr]:rounded-sm [&_tr]:border-b [&_tr]:border-neutral-800
-        `}
-      >
-        <thead>
-          <tr>
-            <th
-              class={`
-                p-2
-                sm:px-4
-              `}
-            >
-              Converted File Name
-            </th>
-            <th
-              class={`
-                p-2
-                sm:px-4
-              `}
-            >
-              Status
-            </th>
-            <th
-              class={`
-                p-2
-                sm:px-4
-              `}
-            >
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {files.map((file) => {
-            const conversionFailed = ["Failed, check logs", "File type not supported"].includes(
-              file.status,
-            );
-
-            return (
+      <div class="overflow-x-auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th safe>{tx("results.col.file")}</th>
+              <th safe>{tx("results.col.status")}</th>
+              <th class="text-right" safe>
+                {tx("results.col.actions")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {files.length === 0 ? (
               <tr>
-                <td safe class="max-w-[20vw] truncate">
-                  {file.output_file_name}
-                </td>
-                <td safe>{file.status}</td>
-                <td class="flex flex-row gap-4">
-                  {conversionFailed ? (
-                    <span class="text-neutral-500">Unavailable</span>
-                  ) : (
-                    <>
-                      <a
-                        class={`
-                          text-accent-500 underline
-                          hover:text-accent-400
-                        `}
-                        href={buildDownloadUrl(WEBROOT, outputPath, file.output_file_name)}
-                      >
-                        <EyeIcon />
-                      </a>
-                      <a
-                        class={`
-                          text-accent-500 underline
-                          hover:text-accent-400
-                        `}
-                        href={buildDownloadUrl(WEBROOT, outputPath, file.output_file_name)}
-                        download={file.output_file_name}
-                      >
-                        <DownloadIcon />
-                      </a>
-                    </>
-                  )}
+                <td colspan="3" class="py-8 text-center text-neutral-500" safe>
+                  {tx("results.empty")}
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ) : null}
+            {files.map((file) => {
+              const conversionFailed = ["Failed, check logs", "File type not supported"].includes(
+                file.status,
+              );
+
+              return (
+                <tr>
+                  <td
+                    safe
+                    class="
+                      max-w-[40vw] truncate font-medium
+                      sm:max-w-md
+                    "
+                  >
+                    {file.output_file_name}
+                  </td>
+                  <td>
+                    <StatusBadge status={file.status} lang={lang} />
+                  </td>
+                  <td>
+                    <div class="flex flex-row justify-end gap-1">
+                      {conversionFailed ? (
+                        <span class="text-neutral-500" safe>
+                          {tx("results.unavailable")}
+                        </span>
+                      ) : (
+                        <>
+                          <a
+                            class="icon-btn"
+                            title={tx("results.preview")}
+                            href={buildDownloadUrl(WEBROOT, outputPath, file.output_file_name)}
+                          >
+                            <EyeIcon />
+                          </a>
+                          <a
+                            class="icon-btn"
+                            title={tx("results.download")}
+                            href={buildDownloadUrl(WEBROOT, outputPath, file.output_file_name)}
+                            download={file.output_file_name}
+                          >
+                            <DownloadIcon />
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </article>
   );
 }
 
 export const results = new Elysia()
   .use(userService)
+  .use(i18n)
   .get(
     "/results/:jobId",
-    async ({ params, set, cookie: { job_id }, user }) => {
+    async ({ params, set, lang, cookie: { job_id }, user }) => {
       if (job_id?.value) {
         // Clear the job_id cookie since we are viewing the results
         job_id.remove();
@@ -180,21 +189,27 @@ export const results = new Elysia()
         .all(params.jobId);
 
       return (
-        <BaseHtml webroot={WEBROOT} title="ConvertX | Result">
+        <BaseHtml
+          webroot={WEBROOT}
+          lang={lang}
+          title={`${BRANDING} | ${translate(lang, "title.result")}`}
+        >
           <>
             <Header
               webroot={WEBROOT}
               allowUnauthenticated={ALLOW_UNAUTHENTICATED}
+              hideHistory={HIDE_HISTORY}
+              lang={lang}
               loggedIn
               branding={BRANDING}
             />
             <main
               class={`
-                w-full flex-1 px-2
-                sm:px-4
+                w-full flex-1 px-3 pt-6
+                sm:px-4 sm:pt-10
               `}
             >
-              <ResultsArticle job={job} files={files} outputPath={outputPath} />
+              <ResultsArticle job={job} files={files} outputPath={outputPath} lang={lang} />
             </main>
             <script src={`${WEBROOT}/results.js`} defer />
           </>
@@ -205,7 +220,7 @@ export const results = new Elysia()
   )
   .post(
     "/progress/:jobId",
-    async ({ set, params, cookie: { job_id }, user }) => {
+    async ({ set, params, lang, cookie: { job_id }, user }) => {
       if (job_id?.value) {
         // Clear the job_id cookie since we are viewing the results
         job_id.remove();
@@ -230,7 +245,7 @@ export const results = new Elysia()
         .as(Filename)
         .all(params.jobId);
 
-      return <ResultsArticle job={job} files={files} outputPath={outputPath} />;
+      return <ResultsArticle job={job} files={files} outputPath={outputPath} lang={lang} />;
     },
     { auth: true },
   );

@@ -1,47 +1,49 @@
+/* ChameleonX theme: cool zinc neutrals, emerald accent and a violet second accent for gradients.
+   The neutral scale is inverted in dark mode (900 is always the page background). */
 :root {
+  color-scheme: light;
   /* Light mode */
   --contrast: oklch(100% 0 0);
-  /* Neutral colors - Gray */
-  --neutral-950: oklch(98.5% 0.002 247.839);
-  --neutral-900: oklch(96.7% 0.003 264.542);
-  --neutral-800: oklch(92.8% 0.006 264.531);
-  --neutral-700: oklch(87.2% 0.01 258.338);
-  --neutral-600: oklch(70.7% 0.022 261.325);
-  --neutral-500: oklch(55.1% 0.027 264.364);
-  --neutral-400: oklch(44.6% 0.03 256.802);
-  --neutral-300: oklch(37.3% 0.034 259.733);
-  --neutral-200: oklch(26.9% 0 0);
-  --neutral-100: oklch(21% 0.034 264.665);
-  --neutral-50: oklch(13% 0.028 261.692);
-  /* lime-700 */
-  --accent-600: oklch(53.2% 0.157 131.589);
-  /* lime-600 */
-  --accent-500: oklch(64.8% 0.2 131.684);
-  /* lime-500 */
-  --accent-400: oklch(76.8% 0.233 130.85);
+  --neutral-950: oklch(99% 0.001 286);
+  --neutral-900: oklch(97.6% 0.003 286);
+  --neutral-800: oklch(95% 0.004 286);
+  --neutral-700: oklch(90.5% 0.006 286);
+  --neutral-600: oklch(80% 0.01 286);
+  --neutral-500: oklch(55.2% 0.016 285.938);
+  --neutral-400: oklch(44.2% 0.017 285.786);
+  --neutral-300: oklch(37% 0.013 285.805);
+  --neutral-200: oklch(27.4% 0.006 286.033);
+  --neutral-100: oklch(21% 0.006 285.885);
+  --neutral-50: oklch(14.1% 0.005 285.823);
+  /* emerald-700 / 600 / 500 */
+  --accent-600: oklch(50.8% 0.118 165.612);
+  --accent-500: oklch(59.6% 0.145 163.225);
+  --accent-400: oklch(69.6% 0.17 162.48);
+  /* violet-600 */
+  --accent-alt: oklch(54.1% 0.281 293.009);
 }
 
 @media (prefers-color-scheme: dark) {
   /* Dark mode */
   :root {
-    --contrast: oklch(0% 0 0);
-    /* Neutral colors - Gray */
-    --neutral-950: oklch(13% 0.028 261.692);
-    --neutral-900: oklch(21% 0.034 264.665);
-    --neutral-800: oklch(27.8% 0.033 256.848);
-    --neutral-700: oklch(37.3% 0.034 259.733);
-    --neutral-600: oklch(44.6% 0.03 256.802);
-    --neutral-500: oklch(55.1% 0.027 264.364);
-    --neutral-400: oklch(70.7% 0.022 261.325);
-    --neutral-300: oklch(87.2% 0.01 258.338);
-    --neutral-200: oklch(92.8% 0.006 264.531);
-    --neutral-100: oklch(96.7% 0.003 264.542);
-    --neutral-50: oklch(98.5% 0.002 247.839);
-    /* lime-600 */
-    --accent-600: oklch(64.8% 0.2 131.684);
-    /* lime-500 */
-    --accent-500: oklch(76.8% 0.233 130.85);
-    /* lime-400 */
-    --accent-400: oklch(84.1% 0.238 128.85);
+    color-scheme: dark;
+    --contrast: oklch(14.1% 0.005 285.823);
+    --neutral-950: oklch(12% 0.005 285.823);
+    --neutral-900: oklch(16% 0.006 285.885);
+    --neutral-800: oklch(21% 0.006 285.885);
+    --neutral-700: oklch(27.4% 0.006 286.033);
+    --neutral-600: oklch(37% 0.013 285.805);
+    --neutral-500: oklch(55.2% 0.016 285.938);
+    --neutral-400: oklch(70.5% 0.015 286.067);
+    --neutral-300: oklch(87.1% 0.006 286.286);
+    --neutral-200: oklch(92% 0.004 286.32);
+    --neutral-100: oklch(96.7% 0.001 286.375);
+    --neutral-50: oklch(98.5% 0 0);
+    /* emerald-500 / 400 / 300 */
+    --accent-600: oklch(69.6% 0.17 162.48);
+    --accent-500: oklch(76.5% 0.177 163.223);
+    --accent-400: oklch(84.5% 0.143 164.978);
+    /* violet-400 */
+    --accent-alt: oklch(70.2% 0.183 293.541);
   }
 }

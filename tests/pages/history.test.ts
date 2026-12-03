@@ -66,7 +66,7 @@ describe("GET /history", () => {
 
     expect(row).toContain("<td>3</td>");
     expect(row).toContain('<td class="max-sm:hidden">2</td>');
-    expect(row).toContain("<td>pending</td>");
+    expect(row).toContain("<span>Pending</span>");
     expect(details).toContain('title="a.vcf"');
     expect(details).toContain('title="b.csv"');
   });

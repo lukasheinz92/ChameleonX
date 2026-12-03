@@ -1,6 +1,6 @@
 {
-  "name": "ConvertX | Self Hosted File Converter",
-  "short_name": "ConvertX",
+  "name": "ChameleonX | Self Hosted File Converter",
+  "short_name": "ChameleonX",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -13,7 +13,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#a5d601",
-  "background_color": "#13171f",
+  "theme_color": "#10b981",
+  "background_color": "#18181b",
   "display": "standalone"
 }

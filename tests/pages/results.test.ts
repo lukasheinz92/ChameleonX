@@ -80,7 +80,7 @@ describe.each([
       ).text();
 
       expect(body).toContain("Unavailable");
-      expect(body).toContain(`<td>${status}</td>`);
+      expect(body).toContain(`<span>${status}</span>`);
       expect(body).not.toContain("/download/");
     },
   );

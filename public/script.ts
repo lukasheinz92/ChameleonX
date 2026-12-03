@@ -5,6 +5,7 @@ import { edenFetch } from "@elysiajs/eden";
 
 import type { App } from "../src";
 import { findPresetTarget } from "../src/helpers/findPresetTarget";
+import { ct } from "../src/i18n/client";
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let fileType: string | null = null;
@@ -84,9 +85,7 @@ function createFileRow(file: File): HTMLTableRowElement {
   const progressCell = document.createElement("td");
   const progress = document.createElement("progress");
   progress.setAttribute("max", "100");
-  progress.className =
-    "inline-block h-2 appearance-none overflow-hidden rounded-full border-0 " +
-    "bg-neutral-700 bg-none text-accent-500 accent-accent-500";
+  progress.className = "progress-bar";
   progressCell.appendChild(progress);
 
   // Size cell
@@ -98,7 +97,7 @@ function createFileRow(file: File): HTMLTableRowElement {
   const removeBtn = document.createElement("button");
   removeBtn.type = "button";
   removeBtn.className = "text-accent-500 hover:underline";
-  removeBtn.textContent = "Remove";
+  removeBtn.textContent = ct("convert.remove");
   removeBtn.addEventListener("click", () => deleteRow(removeBtn));
   removeCell.appendChild(removeBtn);
 
@@ -185,7 +184,7 @@ const updateSearchBar = (): void => {
         if (target.dataset.value && convertToElement) {
           convertToElement.value = target.dataset.value;
         }
-        convertToInput.value = `${target.dataset.target ?? ""} using ${target.dataset.converter ?? ""}`;
+        convertToInput.value = `${target.dataset.target ?? ""} ${ct("convert.using")} ${target.dataset.converter ?? ""}`;
         formatSelected = true;
         if (pendingFiles === 0 && fileNames.length > 0) {
           convertButton.disabled = false;
@@ -241,7 +240,7 @@ const applyPresetTarget = (): void => {
   if (!convertToEl || !convertToInputEl) return;
 
   convertToEl.value = match.value;
-  convertToInputEl.value = `${match.target} using ${match.converter}`;
+  convertToInputEl.value = `${match.target} ${ct("convert.using")} ${match.converter}`;
   formatSelected = true;
   if (pendingFiles === 0 && fileNames.length > 0) {
     convertButton.disabled = false;
@@ -261,7 +260,7 @@ fileInput.addEventListener("change", (e: Event) => {
 const setTitle = (): void => {
   const title = document.querySelector("h1");
   if (!title) return;
-  title.textContent = `Convert ${fileType ? `.${fileType}` : ""}`;
+  title.textContent = `${ct("convert.title")} ${fileType ? `.${fileType}` : ""}`;
 };
 
 // ── Row deletion ───────────────────────────────────────────────────────────────
@@ -300,7 +299,7 @@ const finishUpload = (): void => {
   if (formatSelected && fileNames.length > 0) {
     convertButton.disabled = false;
   }
-  convertButton.value = "Convert";
+  convertButton.value = ct("convert.button");
 };
 
 // A file that never reached the server must not be submitted for conversion.
@@ -318,7 +317,7 @@ const failUpload = (file: File): void => {
 
 const uploadFile = (file: File): void => {
   convertButton.disabled = true;
-  convertButton.value = "Uploading...";
+  convertButton.value = ct("convert.uploading");
   pendingFiles += 1;
 
   const formData = new FormData();

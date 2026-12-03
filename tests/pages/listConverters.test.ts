@@ -17,10 +17,9 @@ describe("GET /converters", () => {
     const body = await (await request("/converters", { cookies: { auth: user.token } })).text();
 
     for (const [converter, targets] of Object.entries(getAllTargets())) {
-      expect(body).toContain(
-        `<td>${converter}</td><td>Count: ${getAllInputs(converter).length}<ul>`,
-      );
-      expect(body).toContain(`Count: ${targets.length}<ul>`);
+      // ChameleonX: one collapsible <details> per converter, "inputs → targets" in the summary
+      expect(body).toContain(`>${converter}</span>`);
+      expect(body).toContain(`${getAllInputs(converter).length} → ${targets.length}`);
     }
   });
 
@@ -29,8 +28,10 @@ describe("GET /converters", () => {
 
     const body = await (await request("/converters", { cookies: { auth: user.token } })).text();
 
-    expect(body).toContain(
-      "<td>vcf</td><td>Count: 1<ul><li>vcf</li></ul></td><td>Count: 1<ul><li>csv</li></ul></td>",
-    );
+    const vcf = body.slice(body.indexOf(">vcf</span>"));
+    const section = vcf.slice(0, vcf.indexOf("</details>"));
+    expect(section).toContain("<span>Count: 1</span>");
+    expect(section).toMatch(/<li[^>]*>vcf<\/li><\/ul>/);
+    expect(section).toMatch(/<li[^>]*>csv<\/li><\/ul>/);
   });
 });

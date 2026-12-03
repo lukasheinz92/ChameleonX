@@ -2,6 +2,7 @@ import { Elysia, t } from "elysia";
 
 import { BaseHtml } from "../components/base";
 import { Header } from "../components/header";
+import { Logo } from "../components/logo";
 import db from "../db/db";
 import { User } from "../db/types";
 import {
@@ -12,6 +13,8 @@ import {
   HTTP_ALLOWED,
   WEBROOT,
 } from "../helpers/env";
+import { type Lang, translate, translator } from "../i18n/messages";
+import { i18n } from "../i18n/server";
 import { userService } from "../services/user";
 
 export { userService } from "../services/user";
@@ -21,7 +24,10 @@ export let FIRST_RUN = db.query("SELECT * FROM users").get() === null || false;
 function ErrorBanner({ message }: { message: string }) {
   return (
     <div
-      class="rounded-sm border border-red-500/40 bg-red-500/10 px-3 py-2 text-red-300"
+      class="
+        rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-700
+        dark:text-red-300
+      "
       role="alert"
     >
       <p safe>{message}</p>
@@ -29,9 +35,50 @@ function ErrorBanner({ message }: { message: string }) {
   );
 }
 
-function LoginPage({ error, email = "" }: { error?: string; email?: string }) {
+/** Centered card used by the login, register, setup and account pages. */
+function AuthCard({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children: JSX.Element;
+}) {
   return (
-    <BaseHtml webroot={WEBROOT} title="ConvertX | Login">
+    <article class="article max-w-md">
+      <div class="mb-6 flex flex-col items-center gap-3 text-center">
+        <Logo class="size-12" />
+        <h1 class="text-2xl font-bold tracking-tight text-neutral-100" safe>
+          {title}
+        </h1>
+        <p class="text-sm text-neutral-500" safe>
+          {subtitle}
+        </p>
+      </div>
+      {children}
+    </article>
+  );
+}
+
+function Field({ label, children }: { label: string; children: JSX.Element }) {
+  return (
+    <label class="flex flex-col gap-1.5 text-sm font-medium text-neutral-300">
+      <span safe>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+const pageMain = `
+  flex w-full flex-1 flex-col justify-center px-3 py-8
+  sm:px-4
+`;
+
+function LoginPage({ error, email = "", lang }: { error?: string; email?: string; lang: Lang }) {
+  const tx = translator(lang);
+  return (
+    <BaseHtml webroot={WEBROOT} lang={lang} title={`${BRANDING} | ${tx("title.login")}`}>
       <>
         <Header
           webroot={WEBROOT}
@@ -39,65 +86,66 @@ function LoginPage({ error, email = "" }: { error?: string; email?: string }) {
           accountRegistration={ACCOUNT_REGISTRATION}
           allowUnauthenticated={ALLOW_UNAUTHENTICATED}
           hideHistory={HIDE_HISTORY}
+          lang={lang}
         />
-        <main
-          class={`
-            w-full flex-1 px-2
-            sm:px-4
-          `}
-        >
-          <article class="article">
+        <main class={pageMain}>
+          <AuthCard title={tx("login.title")} subtitle={tx("login.subtitle")}>
             <form method="post" class="flex flex-col gap-4">
               {error ? <ErrorBanner message={error} /> : null}
-              <fieldset class="mb-4 flex flex-col gap-4">
-                <label class="flex flex-col gap-1">
-                  Email
+              <fieldset class="flex flex-col gap-4">
+                <Field label={tx("auth.email")}>
                   <input
                     type="email"
                     name="email"
-                    class="rounded-sm bg-neutral-800 p-3"
-                    placeholder="Email"
+                    class="input"
+                    placeholder={tx("auth.email")}
                     autocomplete="email"
                     value={email}
                     autofocus
                     required
                   />
-                </label>
-                <label class="flex flex-col gap-1">
-                  Password
+                </Field>
+                <Field label={tx("auth.password")}>
                   <input
                     type="password"
                     name="password"
-                    class="rounded-sm bg-neutral-800 p-3"
-                    placeholder="Password"
+                    class="input"
+                    placeholder={tx("auth.password")}
                     autocomplete="current-password"
                     required
                   />
-                </label>
+                </Field>
               </fieldset>
-              <div class="flex flex-row gap-4">
+              <div
+                class="
+                  mt-2 flex flex-col-reverse gap-3
+                  sm:flex-row
+                "
+              >
                 {ACCOUNT_REGISTRATION ? (
                   <a
                     href={`${WEBROOT}/register`}
                     role="button"
-                    class="w-full btn-secondary text-center"
+                    class="btn-secondary w-full text-center"
+                    safe
                   >
-                    Register
+                    {tx("nav.register")}
                   </a>
                 ) : null}
-                <input type="submit" value="Login" class="w-full btn-primary" />
+                <input type="submit" value={tx("login.submit")} class="btn-primary w-full" />
               </div>
             </form>
-          </article>
+          </AuthCard>
         </main>
       </>
     </BaseHtml>
   );
 }
 
-function AccountPage({ email, error }: { email: string; error?: string }) {
+function AccountPage({ email, error, lang }: { email: string; error?: string; lang: Lang }) {
+  const tx = translator(lang);
   return (
-    <BaseHtml webroot={WEBROOT} title="ConvertX | Account">
+    <BaseHtml webroot={WEBROOT} lang={lang} title={`${BRANDING} | ${tx("title.account")}`}>
       <>
         <Header
           webroot={WEBROOT}
@@ -105,57 +153,51 @@ function AccountPage({ email, error }: { email: string; error?: string }) {
           accountRegistration={ACCOUNT_REGISTRATION}
           allowUnauthenticated={ALLOW_UNAUTHENTICATED}
           hideHistory={HIDE_HISTORY}
+          lang={lang}
+          active="account"
           loggedIn
         />
-        <main
-          class={`
-            w-full flex-1 px-2
-            sm:px-4
-          `}
-        >
-          <article class="article">
+        <main class={pageMain}>
+          <AuthCard title={tx("account.title")} subtitle={tx("account.subtitle")}>
             <form method="post" class="flex flex-col gap-4">
               {error ? <ErrorBanner message={error} /> : null}
-              <fieldset class="mb-4 flex flex-col gap-4">
-                <label class="flex flex-col gap-1">
-                  Email
+              <fieldset class="flex flex-col gap-4">
+                <Field label={tx("auth.email")}>
                   <input
                     type="email"
                     name="email"
-                    class="rounded-sm bg-neutral-800 p-3"
-                    placeholder="Email"
+                    class="input"
+                    placeholder={tx("auth.email")}
                     autocomplete="email"
                     value={email}
                     required
                   />
-                </label>
-                <label class="flex flex-col gap-1">
-                  Password (leave blank for unchanged)
+                </Field>
+                <Field label={tx("account.newPassword")}>
                   <input
                     type="password"
                     name="newPassword"
-                    class="rounded-sm bg-neutral-800 p-3"
-                    placeholder="Password"
+                    class="input"
+                    placeholder={tx("auth.password")}
                     autocomplete="new-password"
                   />
-                </label>
-                <label class="flex flex-col gap-1">
-                  Current Password
+                </Field>
+                <Field label={tx("account.currentPassword")}>
                   <input
                     type="password"
                     name="password"
-                    class="rounded-sm bg-neutral-800 p-3"
-                    placeholder="Password"
+                    class="input"
+                    placeholder={tx("auth.password")}
                     autocomplete="current-password"
                     required
                   />
-                </label>
+                </Field>
               </fieldset>
-              <div role="group">
-                <input type="submit" value="Update" class="w-full btn-primary" />
+              <div role="group" class="mt-2">
+                <input type="submit" value={tx("account.submit")} class="btn-primary w-full" />
               </div>
             </form>
-          </article>
+          </AuthCard>
         </main>
       </>
     </BaseHtml>
@@ -164,74 +206,76 @@ function AccountPage({ email, error }: { email: string; error?: string }) {
 
 export const user = new Elysia()
   .use(userService)
-  .get("/setup", ({ redirect }) => {
+  .use(i18n)
+  .get("/setup", ({ redirect, lang }) => {
     if (!FIRST_RUN) {
       return redirect(`${WEBROOT}/login`, 302);
     }
 
+    const tx = translator(lang);
     return (
-      <BaseHtml title="ConvertX | Setup" webroot={WEBROOT}>
-        <main
-          class={`
-            mx-auto w-full max-w-4xl flex-1 px-2
-            sm:px-4
-          `}
-        >
-          <h1 class="my-8 text-3xl">Welcome to ConvertX!</h1>
-          <article class="article p-0">
-            <header class="w-full bg-neutral-800 p-4">Create your account</header>
-            <form method="post" action={`${WEBROOT}/register`} class="p-4">
-              <fieldset class="mb-4 flex flex-col gap-4">
-                <label class="flex flex-col gap-1">
-                  Email
-                  <input
-                    type="email"
-                    name="email"
-                    class="rounded-sm bg-neutral-800 p-3"
-                    placeholder="Email"
-                    autocomplete="email"
-                    required
-                  />
-                </label>
-                <label class="flex flex-col gap-1">
-                  Password
-                  <input
-                    type="password"
-                    name="password"
-                    class="rounded-sm bg-neutral-800 p-3"
-                    placeholder="Password"
-                    autocomplete="current-password"
-                    required
-                  />
-                </label>
-              </fieldset>
-              <input type="submit" value="Create account" class="btn-primary" />
-            </form>
-            <footer class="p-4">
-              Report any issues on{" "}
-              <a
-                class={`
-                  text-accent-500 underline
-                  hover:text-accent-400
-                `}
-                href="https://github.com/C4illin/ConvertX"
-              >
-                GitHub
-              </a>
-              .
-            </footer>
-          </article>
+      <BaseHtml title={`${BRANDING} | ${tx("title.setup")}`} webroot={WEBROOT} lang={lang}>
+        <main class={pageMain}>
+          <AuthCard
+            title={tx("setup.welcome", { brand: BRANDING })}
+            subtitle={tx("setup.subtitle")}
+          >
+            <>
+              <h2 class="mb-4 text-base font-semibold text-neutral-200" safe>
+                {tx("setup.create")}
+              </h2>
+              <form method="post" action={`${WEBROOT}/register`} class="flex flex-col gap-4">
+                <fieldset class="flex flex-col gap-4">
+                  <Field label={tx("auth.email")}>
+                    <input
+                      type="email"
+                      name="email"
+                      class="input"
+                      placeholder={tx("auth.email")}
+                      autocomplete="email"
+                      required
+                    />
+                  </Field>
+                  <Field label={tx("auth.password")}>
+                    <input
+                      type="password"
+                      name="password"
+                      class="input"
+                      placeholder={tx("auth.password")}
+                      autocomplete="new-password"
+                      required
+                    />
+                  </Field>
+                </fieldset>
+                <input type="submit" value={tx("setup.submit")} class="mt-2 btn-primary w-full" />
+              </form>
+              <p class="mt-6 text-center text-sm text-neutral-500">
+                <span safe>{tx("setup.issues")}</span>{" "}
+                <a
+                  class={`
+                    text-accent-600 underline
+                    hover:text-accent-500
+                  `}
+                  href="https://github.com/C4illin/ConvertX"
+                >
+                  GitHub
+                </a>
+                .
+              </p>
+            </>
+          </AuthCard>
         </main>
       </BaseHtml>
     );
   })
-  .get("/register", ({ redirect }) => {
+  .get("/register", ({ redirect, lang }) => {
     if (!ACCOUNT_REGISTRATION) {
       return redirect(`${WEBROOT}/login`, 302);
     }
 
+    const tx = translator(lang);
     return (
-      <BaseHtml webroot={WEBROOT} title="ConvertX | Register">
+      <BaseHtml webroot={WEBROOT} lang={lang} title={`${BRANDING} | ${tx("title.register")}`}>
         <>
           <Header
             webroot={WEBROOT}
@@ -239,42 +283,40 @@ export const user = new Elysia()
             accountRegistration={ACCOUNT_REGISTRATION}
             allowUnauthenticated={ALLOW_UNAUTHENTICATED}
             hideHistory={HIDE_HISTORY}
+            lang={lang}
           />
-          <main
-            class={`
-              w-full flex-1 px-2
-              sm:px-4
-            `}
-          >
-            <article class="article">
+          <main class={pageMain}>
+            <AuthCard title={tx("register.title")} subtitle={tx("register.subtitle")}>
               <form method="post" class="flex flex-col gap-4">
-                <fieldset class="mb-4 flex flex-col gap-4">
-                  <label class="flex flex-col gap-1">
-                    Email
+                <fieldset class="flex flex-col gap-4">
+                  <Field label={tx("auth.email")}>
                     <input
                       type="email"
                       name="email"
-                      class="rounded-sm bg-neutral-800 p-3"
-                      placeholder="Email"
+                      class="input"
+                      placeholder={tx("auth.email")}
                       autocomplete="email"
                       required
                     />
-                  </label>
-                  <label class="flex flex-col gap-1">
-                    Password
+                  </Field>
+                  <Field label={tx("auth.password")}>
                     <input
                       type="password"
                       name="password"
-                      class="rounded-sm bg-neutral-800 p-3"
-                      placeholder="Password"
-                      autocomplete="current-password"
+                      class="input"
+                      placeholder={tx("auth.password")}
+                      autocomplete="new-password"
                       required
                     />
-                  </label>
+                  </Field>
                 </fieldset>
-                <input type="submit" value="Register" class="w-full btn-primary" />
+                <input
+                  type="submit"
+                  value={tx("register.submit")}
+                  class="mt-2 btn-primary w-full"
+                />
               </form>
-            </article>
+            </AuthCard>
           </main>
         </>
       </BaseHtml>
@@ -337,7 +379,7 @@ export const user = new Elysia()
   )
   .get(
     "/login",
-    async ({ jwt, redirect, cookie: { auth } }) => {
+    async ({ jwt, redirect, lang, cookie: { auth } }) => {
       if (FIRST_RUN) {
         return redirect(`${WEBROOT}/setup`, 302);
       }
@@ -353,25 +395,37 @@ export const user = new Elysia()
         auth.remove();
       }
 
-      return <LoginPage />;
+      return <LoginPage lang={lang} />;
     },
     { body: "signIn", cookie: "optionalSession" },
   )
   .post(
     "/login",
-    async function handler({ body, set, redirect, jwt, cookie: { auth } }) {
+    async function handler({ body, set, redirect, jwt, lang, cookie: { auth } }) {
       const existingUser = db.query("SELECT * FROM users WHERE email = ?").as(User).get(body.email);
 
       if (!existingUser) {
         set.status = 403;
-        return <LoginPage error="Invalid credentials." email={body.email} />;
+        return (
+          <LoginPage
+            lang={lang}
+            error={translate(lang, "error.invalidCredentials")}
+            email={body.email}
+          />
+        );
       }
 
       const validPassword = await Bun.password.verify(body.password, existingUser.password);
 
       if (!validPassword) {
         set.status = 403;
-        return <LoginPage error="Invalid credentials." email={body.email} />;
+        return (
+          <LoginPage
+            lang={lang}
+            error={translate(lang, "error.invalidCredentials")}
+            email={body.email}
+          />
+        );
       }
 
       const accessToken = await jwt.sign({
@@ -414,7 +468,7 @@ export const user = new Elysia()
   })
   .get(
     "/account",
-    async ({ user, redirect }) => {
+    async ({ user, redirect, lang }) => {
       if (!user) {
         return redirect(`${WEBROOT}/`, 302);
       }
@@ -425,7 +479,7 @@ export const user = new Elysia()
         return redirect(`${WEBROOT}/`, 302);
       }
 
-      return <AccountPage email={userData.email} />;
+      return <AccountPage email={userData.email} lang={lang} />;
     },
     {
       auth: true,
@@ -433,7 +487,7 @@ export const user = new Elysia()
   )
   .post(
     "/account",
-    async function handler({ body, set, redirect, jwt, cookie: { auth } }) {
+    async function handler({ body, set, redirect, jwt, lang, cookie: { auth } }) {
       if (!auth?.value) {
         return redirect(`${WEBROOT}/login`, 302);
       }
@@ -456,7 +510,13 @@ export const user = new Elysia()
 
       if (!validPassword) {
         set.status = 403;
-        return <AccountPage email={emailValue} error="Invalid credentials." />;
+        return (
+          <AccountPage
+            email={emailValue}
+            lang={lang}
+            error={translate(lang, "error.invalidCredentials")}
+          />
+        );
       }
 
       const fields = [];
@@ -469,7 +529,13 @@ export const user = new Elysia()
           .get(body.email);
         if (existingEmailUser && existingEmailUser.id.toString() !== user.id) {
           set.status = 409;
-          return <AccountPage email={emailValue} error="Email already in use." />;
+          return (
+            <AccountPage
+              email={emailValue}
+              lang={lang}
+              error={translate(lang, "error.emailInUse")}
+            />
+          );
         }
         fields.push("email");
         values.push(body.email);
