@@ -1,0 +1,32 @@
+# Keeps this fork (ChameleonX) in sync with upstream C4illin/ConvertX.
+# Daily (and on demand) it merges upstream main into main via GitHub's merge-upstream API.
+# A merge conflict makes the run fail (GitHub emails you) - then sync by hand.
+# Needs secret SYNC_TOKEN: a token with Contents + Workflows write on this repo
+# (GITHUB_TOKEN cannot update files under .github/workflows, which upstream changes often).
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge upstream main into main
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: gh api -X POST "repos/${{ github.repository }}/merge-upstream" -f branch=main
+
+      - name: Keep upstream workflows disabled in this fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/workflows" --paginate \
+            -q '.workflows[] | select(.path != ".github/workflows/sync-upstream.yml" and .state == "active") | .id' \
+          | xargs -r -I{} gh api -X PUT "repos/${{ github.repository }}/actions/workflows/{}/disable"
