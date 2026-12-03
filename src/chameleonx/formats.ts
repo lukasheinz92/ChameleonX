@@ -286,11 +286,43 @@ export function recommendedConverter(from: string, to: string, candidates: strin
 }
 
 /**
- * Targets a converter lists but cannot produce with the tools in the image: the Debian ffmpeg has
- * no encoder for the default codec of these formats ("Encoder not found"), e.g. oma = ATRAC3.
+ * Targets a converter lists but cannot produce with the tools in the image. Found by converting a
+ * real file to every target on pi-hub (2026-12-03); formats that only need fixed settings are made
+ * to work in FFMPEG_REQUIRED (src/chameleonx/options.ts) instead.
  */
 const CANNOT_WRITE: Record<string, Set<string>> = {
-  ffmpeg: new Set(["oma"]),
+  ffmpeg: new Set([
+    // no encoder for the format's codec in Debian's ffmpeg ("Encoder not found")
+    "oma", // ATRAC3
+    "ac4",
+    "amr", // AMR-NB (libopencore-amrnb not built in)
+    "bit", // G.729
+    "cvg", // PSX ADPCM
+    "lbc", // iLBC
+    // the muxer rejects the audio ffmpeg picks for it ("Invalid argument")
+    "drc",
+    "mmf",
+    // video without an encoder: VVC/H.266, AVS 1-3, CAVS, EVC, VC-1
+    "266",
+    "vvc",
+    "h266.mkv",
+    "avs",
+    "avs2",
+    "avs3",
+    "cavs",
+    "evc",
+    "vc1",
+    "rcv",
+    // video formats that need special input (fixed sizes, rates, an audio track, ...) that
+    // ordinary videos don't have
+    "302",
+    "amv",
+    "dnxhd",
+    "flm",
+    "gxf",
+    "psp",
+    "tco",
+  ]),
 };
 
 // --- picker data -----------------------------------------------------------------------------

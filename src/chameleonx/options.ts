@@ -89,6 +89,30 @@ export function parseOptions(json: string | undefined | null): ConversionOptions
 const asOptions = (options: unknown): ConversionOptions =>
   options && typeof options === "object" ? (options as ConversionOptions) : {};
 
+/**
+ * Settings some ffmpeg output formats require; they win over the user's parameters (found by
+ * converting a stereo 44.1 kHz file to every format on pi-hub, 2026-12-03).
+ */
+export const FFMPEG_REQUIRED: Record<string, string[]> = {
+  rso: ["-ac", "1"], // "RSO only supports mono"
+  tun: ["-ar", "22050"], // "Sample rate must be 22050 for TUN files"
+  gsm: ["-ac", "1", "-ar", "8000"], // GSM 06.10: 8 kHz mono
+  rco: ["-ac", "1", "-ar", "8000", "-b:a", "6300"], // G.723.1: 8 kHz mono, 6.3 kbit/s
+  dts: ["-strict", "experimental"], // the DTS (dca) encoder is experimental
+  mlp: ["-strict", "experimental"],
+  thd: ["-strict", "experimental"],
+  // H.261 / H.263 only take standard picture sizes: CIF (352x288); 3GP's default audio (AMR) has
+  // no encoder, AAC does
+  h261: ["-vf", "scale=352:288"],
+  h263: ["-vf", "scale=352:288"],
+  "3gp": ["-vf", "scale=352:288", "-c:a", "aac"],
+  "3g2": ["-vf", "scale=352:288", "-c:a", "aac"],
+  // DV25 PAL: 720x576, 25 fps, 4:2:0, 48 kHz audio
+  dv: ["-vf", "scale=720:576,fps=25", "-pix_fmt", "yuv420p", "-ar", "48000"],
+  // DNxHR needs a profile (standard quality, 4:2:2); any resolution
+  dnxhr: ["-profile:v", "dnxhr_sq", "-pix_fmt", "yuv422p"],
+};
+
 /** Extra ffmpeg output arguments for the chosen settings. */
 export function ffmpegOptionArgs(options: unknown, convertTo: string): string[] {
   const o = asOptions(options);
@@ -109,7 +133,12 @@ export function ffmpegOptionArgs(options: unknown, convertTo: string): string[] 
     // VP9/AV1 only use -crf as a constant-quality target with -b:v 0
     if (convertTo === "webm" || convertTo.startsWith("av1.")) args.push("-b:v", "0");
   }
-  return args;
+  const required = FFMPEG_REQUIRED[convertTo];
+  if (!required) return args;
+  // drop the user's value for any flag the format fixes
+  const fixed = new Set(required.filter((arg) => arg.startsWith("-")));
+  const kept = args.filter((arg, i) => !fixed.has(arg) && !fixed.has(args[i - 1] ?? ""));
+  return [...kept, ...required];
 }
 
 /** Extra ImageMagick / GraphicsMagick output arguments. */

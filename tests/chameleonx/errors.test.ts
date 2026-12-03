@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import { getError, saveError, summarizeError } from "../../src/chameleonx/errors";
 import { simpleTargets } from "../../src/chameleonx/formats";
+import { ffmpegOptionArgs } from "../../src/chameleonx/options";
 import { getPossibleTargets } from "../../src/converters/main";
 import { createJob, createUser, request } from "../pages/helpers/app";
 
@@ -50,11 +51,30 @@ describe("conversion errors", () => {
     expect(body).toContain("Encoder not found");
   });
 
-  test("oma is not offered, ffmpeg cannot write it", () => {
+  test("formats ffmpeg cannot write are not offered", () => {
     const targets = simpleTargets("mp3", getPossibleTargets("mp3")).flatMap(([, list]) =>
       list.map((t) => t.target),
     );
     expect(targets).toContain("ogg");
-    expect(targets).not.toContain("oma");
+    for (const format of ["oma", "amr", "ac4", "mmf"]) expect(targets).not.toContain(format);
+    for (const format of ["rso", "gsm", "tun", "dts"]) expect(targets).toContain(format);
+  });
+});
+
+describe("formats with fixed settings", () => {
+  test("get them, and they win over the user's choice", () => {
+    expect(ffmpegOptionArgs({}, "rso")).toEqual(["-ac", "1"]);
+    expect(ffmpegOptionArgs({ audioChannels: 2, audioSampleRate: 44100 }, "gsm")).toEqual([
+      "-ac",
+      "1",
+      "-ar",
+      "8000",
+    ]);
+    expect(ffmpegOptionArgs({ audioSampleRate: 48000 }, "dts")).toEqual([
+      "-ar",
+      "48000",
+      "-strict",
+      "experimental",
+    ]);
   });
 });
