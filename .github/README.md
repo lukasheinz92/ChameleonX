@@ -22,7 +22,7 @@ and arrive here automatically. ChameleonX adds its own interface on top.
 | History | Shown by default | Off on the pi-hub setup (`HIDE_HISTORY=true`); when on: date and time in the chosen language, translated status badges, empty state |
 | Results page | Download all, download .tar, delete | Download all and delete (the .tar button is hidden) |
 | Accounts | Login required by default | No login on the pi-hub setup (`ALLOW_UNAUTHENTICATED=true` in the compose file) |
-| Target formats | Search popup with every format of every converter | **Format dropdown with compatible formats only** (an image is never offered as audio), grouped by kind, popular formats first |
+| Target formats | Search popup with every format of every converter | **Format dropdown with compatible formats only** (an image is never offered as audio): format buttons in rows, grouped by kind, popular formats first, the rest folded under "More formats", with a filter box |
 | Converter | Picked by the user per format | **Tool dropdown with the recommended tool preselected**; other tools that can do the format are one click away |
 | Output parameters | None | **Step 3 after picking a format: audio bitrate, sample rate, channels; video resolution and quality; image quality and max. size** |
 | Docker image | Full build of all converters | Small app layer on top of upstream's runtime image (`Dockerfile.chameleonx`), which makes rebuilds fast, also on a Raspberry Pi |

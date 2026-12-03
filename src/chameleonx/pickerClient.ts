@@ -88,6 +88,7 @@ function formatChosen(preferredTool?: string | null): boolean {
   const formats = formatSelect();
   const tools = toolSelect();
   const option = formats && Array.from(formats.options).find((o) => o.value === formats.value);
+  syncFormatButton();
   if (!formats || !tools || !option?.value) return writeValue();
 
   const names = (option.dataset.tools ?? "").split(",").filter(Boolean);
@@ -119,6 +120,7 @@ export function initFormatPicker(
   const tools = toolSelect();
   if (!formats || !tools) return;
   showOptionsFor("", ""); // a new picker: no format chosen yet
+  wireFormatPanel();
 
   formats.addEventListener("change", () => onChange(formatChosen()));
   tools.addEventListener("change", () => {
@@ -143,4 +145,110 @@ export function initFormatPicker(
       onChange(formatChosen(match.converter));
     }
   }
+}
+
+// ── Format panel (button + chips) ────────────────────────────────────────────────
+
+const formatButton = () => document.getElementById("cx-format-button") as HTMLButtonElement | null;
+const formatPanel = () => document.getElementById("cx-format-panel");
+const visibleChips = () =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>("#cx-format-panel .cx-chip")).filter(
+    (chip) => !chip.closest("li")?.classList.contains("hidden"),
+  );
+
+/** Shows the chosen format on the button and marks its chip. */
+function syncFormatButton(): void {
+  const button = formatButton();
+  const value = formatSelect()?.value ?? "";
+  const current = button?.querySelector(".cx-format-current");
+  if (current) current.textContent = value || (button?.dataset.placeholder ?? "");
+  for (const chip of Array.from(document.querySelectorAll<HTMLElement>(".cx-chip"))) {
+    chip.setAttribute("aria-pressed", String(chip.dataset.value === value));
+  }
+}
+
+function filterChips(query: string): void {
+  const panel = formatPanel();
+  if (!panel) return;
+  const q = query.trim().toLowerCase();
+  for (const chip of Array.from(panel.querySelectorAll<HTMLElement>(".cx-chip"))) {
+    chip.closest("li")?.classList.toggle("hidden", !(chip.dataset.value ?? "").includes(q));
+  }
+  for (const more of Array.from(panel.querySelectorAll<HTMLDetailsElement>("details.cx-more"))) {
+    more.dataset.cxWasOpen ??= String(more.open);
+    more.open = q ? true : more.dataset.cxWasOpen === "true";
+  }
+  let any = false;
+  for (const group of Array.from(panel.querySelectorAll<HTMLElement>(".cx-format-group"))) {
+    const hasChips = group.querySelector(".cx-chips li:not(.hidden)") !== null;
+    group.classList.toggle("hidden", !hasChips);
+    if (hasChips) any = true;
+  }
+  document.getElementById("cx-format-nomatch")?.classList.toggle("hidden", any);
+}
+
+export function closeFormatPanel(focusButton = false): void {
+  const panel = formatPanel();
+  if (!panel || panel.classList.contains("hidden")) return;
+  panel.classList.add("hidden");
+  formatButton()?.setAttribute("aria-expanded", "false");
+  if (focusButton) formatButton()?.focus();
+}
+
+function openFormatPanel(): void {
+  const panel = formatPanel();
+  if (!panel) return;
+  panel.classList.remove("hidden");
+  formatButton()?.setAttribute("aria-expanded", "true");
+  panel.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  const filter = document.getElementById("cx-format-filter") as HTMLInputElement | null;
+  if (filter) {
+    filter.value = "";
+    filterChips("");
+    filter.focus();
+  }
+}
+
+function chooseFormat(value: string): void {
+  const formats = formatSelect();
+  if (!formats) return;
+  formats.value = value;
+  formats.dispatchEvent(new Event("change"));
+  closeFormatPanel(true);
+}
+
+/** Documents that already have the close-on-outside-click / Escape listeners. */
+const wiredDocuments = new WeakSet<Document>();
+
+/** Wires the button and the chips of the current picker. */
+function wireFormatPanel(): void {
+  const button = formatButton();
+  const panel = formatPanel();
+  if (!button || !panel) return;
+
+  button.addEventListener("click", () =>
+    panel.classList.contains("hidden") ? openFormatPanel() : closeFormatPanel(),
+  );
+  panel.addEventListener("click", (event) => {
+    const chip = (event.target as HTMLElement).closest<HTMLElement>(".cx-chip");
+    if (chip?.dataset.value) chooseFormat(chip.dataset.value);
+  });
+  const filter = document.getElementById("cx-format-filter") as HTMLInputElement | null;
+  filter?.addEventListener("input", () => filterChips(filter.value));
+  filter?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault(); // don't submit the form
+    const first = visibleChips()[0];
+    if (first?.dataset.value) chooseFormat(first.dataset.value);
+  });
+
+  if (wiredDocuments.has(document)) return;
+  wiredDocuments.add(document);
+  document.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement;
+    if (!target.closest("#cx-format-panel, #cx-format-button")) closeFormatPanel();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeFormatPanel(true);
+  });
 }

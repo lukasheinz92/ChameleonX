@@ -97,3 +97,30 @@
 .convert_to_popup {
   @apply scrollbar-thin scrollbar-thumb-neutral-600 scrollbar-track-transparent;
 }
+
+/* ChameleonX: format dropdown (button + panel of format chips in rows), see targetPicker.tsx. */
+.cx-format-button {
+  @apply flex cursor-pointer items-center justify-between gap-2 text-left;
+}
+.cx-format-button::after {
+  content: "";
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  background-color: currentColor;
+  opacity: 0.6;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.cx-format-panel {
+  @apply absolute top-full right-0 left-0 z-30 mt-2 max-h-[55vh] overflow-x-hidden overflow-y-auto rounded-2xl border border-neutral-700 bg-neutral-950 shadow-2xl scrollbar-thin scrollbar-thumb-neutral-600 scrollbar-track-transparent sm:right-auto sm:w-[min(40rem,calc(100vw-4rem))];
+}
+.cx-format-group {
+  @apply border-b border-neutral-700/70 p-4 last-of-type:border-b-0;
+}
+.cx-chips {
+  @apply flex flex-row flex-wrap gap-1.5;
+}
+.cx-chip {
+  @apply cursor-pointer rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1 font-mono text-sm text-neutral-200 transition-colors hover:border-accent-500 hover:bg-accent-500/10 hover:text-accent-600 focus-visible:border-accent-500 focus-visible:outline-none aria-pressed:border-accent-500 aria-pressed:bg-accent-500/15 aria-pressed:text-accent-600;
+}

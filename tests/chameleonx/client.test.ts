@@ -142,3 +142,74 @@ describe("tool dropdown", () => {
     expect(toolLabels()).toEqual(["ffmpeg (recommended)", "sox"]);
   });
 });
+
+describe("format panel (chips in rows)", () => {
+  const audio = (target: string, popular: boolean, converters = ["ffmpeg"]) => ({
+    target,
+    converter: converters[0]!,
+    converters,
+    popular,
+  });
+
+  async function startWithPanel() {
+    const { TargetPicker } = await import("../../src/components/targetPicker");
+    env = setupClient(page);
+    env.respondWith(
+      String(
+        TargetPicker({
+          groups: [["audio", [audio("mp3", true), audio("flac", true), audio("opus", false)]]],
+          lang: "en",
+        }),
+      ),
+    );
+    await env.load("script.ts");
+    dropFile("song.wav");
+    await settle();
+  }
+  const button = () => document.querySelector<HTMLButtonElement>("#cx-format-button")!;
+  const panel = () => document.getElementById("cx-format-panel")!;
+  const chip = (value: string) =>
+    document.querySelector<HTMLButtonElement>(`.cx-chip[data-value='${value}']`)!;
+  const convertTo = () => document.querySelector<HTMLInputElement>("input[name=convert_to]")!;
+
+  test("opens on click and picking a chip sets the format and the tool", async () => {
+    await startWithPanel();
+    expect(panel().classList.contains("hidden")).toBe(true);
+
+    button().click();
+    expect(panel().classList.contains("hidden")).toBe(false);
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+
+    chip("mp3").click();
+    expect(panel().classList.contains("hidden")).toBe(true);
+    expect(convertTo().value).toBe("mp3,ffmpeg");
+    expect(button().textContent).toContain("mp3");
+    expect(chip("mp3").getAttribute("aria-pressed")).toBe("true");
+    expect(step().classList.contains("hidden")).toBe(false);
+  });
+
+  test("the filter shows matching formats, also the folded ones, and Enter picks the first", async () => {
+    await startWithPanel();
+    button().click();
+    const filter = document.querySelector<HTMLInputElement>("#cx-format-filter")!;
+    filter.value = "op";
+    filter.dispatchEvent(new Event("input"));
+
+    expect(chip("mp3").closest("li")!.classList.contains("hidden")).toBe(true);
+    expect(chip("opus").closest("details")!.open).toBe(true);
+
+    filter.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", cancelable: true }));
+    expect(convertTo().value).toBe("opus,ffmpeg");
+  });
+
+  test("closes on Escape and on a click outside", async () => {
+    await startWithPanel();
+    button().click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(panel().classList.contains("hidden")).toBe(true);
+
+    button().click();
+    document.querySelector("h1")!.click();
+    expect(panel().classList.contains("hidden")).toBe(true);
+  });
+});

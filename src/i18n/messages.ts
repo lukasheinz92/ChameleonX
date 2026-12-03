@@ -155,6 +155,9 @@ const en = {
   "picker.tool": "Tool",
   "picker.chooseFormat": "Choose a format…",
   "picker.moreGroup": "{category}: more formats",
+  "picker.more": "More formats ({count})",
+  "picker.filter": "Filter formats…",
+  "picker.noMatch": "No format matches",
 
   // conversion settings
   "options.title": "Output parameters",
@@ -306,6 +309,9 @@ const cs: Record<MessageKey, string> = {
   "picker.tool": "Nástroj",
   "picker.chooseFormat": "Vyberte formát…",
   "picker.moreGroup": "{category}: další formáty",
+  "picker.more": "Další formáty ({count})",
+  "picker.filter": "Hledat formát…",
+  "picker.noMatch": "Žádný formát neodpovídá",
 
   "options.title": "Parametry výstupu",
   "options.hint": "Volitelné. „Automaticky“ ponechá výchozí hodnoty nástroje.",
