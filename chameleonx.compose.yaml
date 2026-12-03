@@ -26,6 +26,8 @@ services:
       - UI_LANGUAGE=cs # default UI language until someone picks CZ/EN in the header
       # true = no account needed, anyone who can reach the site can convert; false = log in first
       - ALLOW_UNAUTHENTICATED=true
+      # true = no History page (upstream setting; false shows past conversions)
+      - HIDE_HISTORY=true
       - ACCOUNT_REGISTRATION=false
       - HTTP_ALLOWED=false
       - AUTO_DELETE_EVERY_N_HOURS=24

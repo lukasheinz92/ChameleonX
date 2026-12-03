@@ -95,7 +95,8 @@ function formatChosen(preferredTool?: string | null): boolean {
     ...names.map((name, index) => {
       const el = document.createElement("option");
       el.value = name;
-      el.textContent = index === 0 ? `${name} (${ct("picker.recommended")})` : name;
+      el.textContent =
+        index === 0 && names.length > 1 ? `${name} (${ct("picker.recommended")})` : name;
       return el;
     }),
   );

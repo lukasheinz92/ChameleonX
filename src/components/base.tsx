@@ -21,7 +21,6 @@ export const BaseHtml = ({
       <meta name="theme-color" content="#18181b" />
       <title safe>{title}</title>
       <link rel="stylesheet" href={assetUrl(webroot, "generated.css")} />
-      <link rel="icon" type="image/svg+xml" href={`${webroot}/favicon.svg`} />
       <link rel="apple-touch-icon" sizes="180x180" href={`${webroot}/apple-touch-icon.png`} />
       <link rel="icon" type="image/png" sizes="32x32" href={`${webroot}/favicon-32x32.png`} />
       <link rel="icon" type="image/png" sizes="16x16" href={`${webroot}/favicon-16x16.png`} />

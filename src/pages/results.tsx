@@ -65,12 +65,13 @@ function ResultsArticle({
               <DeleteIcon /> <span safe>{tx("results.delete")}</span>
             </button>
           </form>
+          {/* ChameleonX: the .tar download is hidden ("hidden" class); kept in the markup for upstream tests */}
           <a
             style={pendingStyle}
             href={`${WEBROOT}/archive/${job.id}`}
             download={`converted_files_${job.id}.tar`}
             class={`
-              btn-secondary
+              hidden btn-secondary
               ${busyClass}
             `}
             {...pendingAttrs}

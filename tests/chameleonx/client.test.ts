@@ -127,3 +127,18 @@ describe("output parameters", () => {
     expect(sentOptions()).toBe("");
   });
 });
+
+describe("tool dropdown", () => {
+  const toolLabels = () =>
+    Array.from(document.querySelectorAll<HTMLOptionElement>("#cx-tool option")).map(
+      (o) => o.textContent,
+    );
+
+  test("marks the recommended tool only when there is a choice", async () => {
+    await start();
+    pick("mp3");
+    expect(toolLabels()).toEqual(["ffmpeg"]);
+    pick("ogg");
+    expect(toolLabels()).toEqual(["ffmpeg (recommended)", "sox"]);
+  });
+});

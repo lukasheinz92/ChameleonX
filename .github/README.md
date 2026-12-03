@@ -1,3 +1,5 @@
+<img src="chameleon.png" alt="" width="96" align="right" />
+
 # ChameleonX
 
 **A self-hosted file converter with a Czech / English interface**, built on
@@ -15,9 +17,10 @@ and arrive here automatically. ChameleonX adds its own interface on top.
 | | ConvertX | ChameleonX |
 |---|---|---|
 | Interface language | English | **Czech and English (US)**, switchable in the header (CZ / EN) |
-| Design | Simple dark/light theme | New look: cards, step-by-step convert page, status badges, gradient accents, mobile-friendly navigation |
-| Converters page | Not linked in the menu | In the menu, one collapsible card per converter with its formats |
-| History | Time only | Date and time in the chosen language, translated status badges, empty state |
+| Design | Simple dark/light theme | New look with the chameleon logo and its pink-purple and blue colours: cards, step-by-step convert page, status badges, mobile-friendly navigation |
+| Tools page | "Converters", not linked in the menu | "Tools" in the menu, one collapsible card per tool with its formats |
+| History | Shown by default | Off on the pi-hub setup (`HIDE_HISTORY=true`); when on: date and time in the chosen language, translated status badges, empty state |
+| Results page | Download all, download .tar, delete | Download all and delete (the .tar button is hidden) |
 | Accounts | Login required by default | No login on the pi-hub setup (`ALLOW_UNAUTHENTICATED=true` in the compose file) |
 | Target formats | Search popup with every format of every converter | **Format dropdown with compatible formats only** (an image is never offered as audio), grouped by kind, popular formats first |
 | Converter | Picked by the user per format | **Tool dropdown with the recommended tool preselected**; other tools that can do the format are one click away |
@@ -124,6 +127,7 @@ docker compose up -d --build     # .env selects chameleonx.compose.yaml
 - secrets such as `JWT_SECRET` go in `/mnt/dietpi_userdata/appdata/chameleonx/chameleonx.env`, which
   is optional (without it every restart logs everybody out)
 - `ALLOW_UNAUTHENTICATED=true`: no login needed (upstream's variable, upstream default `false`)
+- `HIDE_HISTORY=true`: no History page (upstream's variable, upstream default `false`, so history is shown)
 - `--build` also pulls the newest `ghcr.io/c4illin/convertx:main` runtime image, so the converters
   update together with the app
 

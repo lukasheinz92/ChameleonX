@@ -17,7 +17,7 @@ const en = {
   // navigation
   "nav.convert": "Convert",
   "nav.history": "History",
-  "nav.converters": "Converters",
+  "nav.converters": "Tools",
   "nav.account": "Account",
   "nav.logout": "Logout",
   "nav.login": "Login",
@@ -36,7 +36,7 @@ const en = {
   "title.account": "Account",
   "title.result": "Result",
   "title.history": "History",
-  "title.converters": "Converters",
+  "title.converters": "Tools",
 
   // convert page
   "convert.title": "Convert",
@@ -102,9 +102,9 @@ const en = {
   "history.deleteError": "An error occurred while deleting jobs. Please try again.",
 
   // converters page
-  "converters.title": "Converters",
-  "converters.subtitle": "{count} converters are installed. Click a row to see its formats.",
-  "converters.col.converter": "Converter",
+  "converters.title": "Tools",
+  "converters.subtitle": "{count} tools are installed. Click a row to see its formats.",
+  "converters.col.converter": "Tool",
   "converters.col.from": "From",
   "converters.col.to": "To",
   "converters.count": "Count: {count}",
@@ -179,7 +179,7 @@ export type MessageKey = keyof typeof en;
 const cs: Record<MessageKey, string> = {
   "nav.convert": "Převést",
   "nav.history": "Historie",
-  "nav.converters": "Převaděče",
+  "nav.converters": "Nástroje",
   "nav.account": "Účet",
   "nav.logout": "Odhlásit",
   "nav.login": "Přihlásit",
@@ -196,7 +196,7 @@ const cs: Record<MessageKey, string> = {
   "title.account": "Účet",
   "title.result": "Výsledek",
   "title.history": "Historie",
-  "title.converters": "Převaděče",
+  "title.converters": "Nástroje",
 
   "convert.title": "Převést",
   "convert.subtitle":
@@ -256,9 +256,9 @@ const cs: Record<MessageKey, string> = {
   "history.deleteFailed": "Úlohy se nepodařilo smazat. Zkuste to prosím znovu.",
   "history.deleteError": "Při mazání úloh došlo k chybě. Zkuste to prosím znovu.",
 
-  "converters.title": "Převaděče",
-  "converters.subtitle": "Nainstalované převaděče: {count}. Kliknutím na řádek zobrazíte formáty.",
-  "converters.col.converter": "Převaděč",
+  "converters.title": "Nástroje",
+  "converters.subtitle": "Nainstalované nástroje: {count}. Kliknutím na řádek zobrazíte formáty.",
+  "converters.col.converter": "Nástroj",
   "converters.col.from": "Z formátů",
   "converters.col.to": "Do formátů",
   "converters.count": "Počet: {count}",

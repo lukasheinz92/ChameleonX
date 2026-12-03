@@ -186,7 +186,7 @@ export const root = new Elysia()
                 >
                   {tx("convert.title")}
                 </h1>
-                <p class="mt-2 max-w-2xl text-neutral-400" safe>
+                <p class="mt-2 text-neutral-400" safe>
                   {tx("convert.subtitle")}
                 </p>
               </section>

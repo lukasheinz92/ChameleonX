@@ -1,4 +1,5 @@
-/* ChameleonX theme: cool zinc neutrals, emerald accent and a violet second accent for gradients.
+/* ChameleonX theme: cool zinc neutrals, the logo's pink-purple (fuchsia) accent and its blue (sky) as
+   the second accent for gradients.
    The neutral scale is inverted in dark mode (900 is always the page background). */
 :root {
   color-scheme: light;
@@ -15,12 +16,12 @@
   --neutral-200: oklch(27.4% 0.006 286.033);
   --neutral-100: oklch(21% 0.006 285.885);
   --neutral-50: oklch(14.1% 0.005 285.823);
-  /* emerald-700 / 600 / 500 */
-  --accent-600: oklch(50.8% 0.118 165.612);
-  --accent-500: oklch(59.6% 0.145 163.225);
-  --accent-400: oklch(69.6% 0.17 162.48);
-  /* violet-600 */
-  --accent-alt: oklch(54.1% 0.281 293.009);
+  /* fuchsia-700 / 600 / 500 */
+  --accent-600: oklch(51.8% 0.253 323.949);
+  --accent-500: oklch(59.1% 0.293 322.896);
+  --accent-400: oklch(66.7% 0.295 322.15);
+  /* sky-600 */
+  --accent-alt: oklch(58.8% 0.158 241.966);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,11 +40,11 @@
     --neutral-200: oklch(92% 0.004 286.32);
     --neutral-100: oklch(96.7% 0.001 286.375);
     --neutral-50: oklch(98.5% 0 0);
-    /* emerald-500 / 400 / 300 */
-    --accent-600: oklch(69.6% 0.17 162.48);
-    --accent-500: oklch(76.5% 0.177 163.223);
-    --accent-400: oklch(84.5% 0.143 164.978);
-    /* violet-400 */
-    --accent-alt: oklch(70.2% 0.183 293.541);
+    /* fuchsia-500 / 400 / 300 */
+    --accent-600: oklch(66.7% 0.295 322.15);
+    --accent-500: oklch(74% 0.238 322.16);
+    --accent-400: oklch(83.3% 0.145 321.434);
+    /* sky-400 */
+    --accent-alt: oklch(74.6% 0.16 232.661);
   }
 }
