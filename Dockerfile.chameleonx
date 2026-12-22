@@ -2,7 +2,7 @@
 # drops it into upstream's runtime image, which already carries all converters
 # (LibreOffice, ffmpeg, TeX, Calibre, ...) for amd64 and arm64. Rebuilding is therefore quick,
 # also on a Raspberry Pi. Keep BUN_VERSION in step with upstream's Dockerfile / .bun-version.
-ARG BUN_VERSION=1.4.5
+ARG BUN_VERSION=1.5.0
 ARG RUNTIME_IMAGE=ghcr.io/c4illin/convertx:main
 
 FROM oven/bun:${BUN_VERSION}-slim AS build

@@ -3,13 +3,13 @@ import { mkdir } from "node:fs/promises";
 import { Elysia, t } from "elysia";
 import sanitize from "sanitize-filename";
 
-import { outputDir, uploadsDir } from "..";
 import { parseOptions } from "../chameleonx/options";
 import { getTargetsForConverter, handleConvert } from "../converters/main";
 import db from "../db/db";
 import { Jobs } from "../db/types";
 import { WEBROOT } from "../helpers/env";
 import { normalizeFiletype } from "../helpers/normalizeFiletype";
+import { outputDir, uploadsDir } from "../helpers/paths";
 import { userService } from "./user";
 
 export const convert = new Elysia().use(userService).post(
