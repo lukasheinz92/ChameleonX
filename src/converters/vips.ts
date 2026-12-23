@@ -126,7 +126,8 @@ export function convert(
     const args = vipsArgs(action, filePath, targetPath, convertTo, options);
     execFile("vips", args, (error, stdout, stderr) => {
       if (error) {
-        reject(`error: ${error}`);
+        reject(error);
+        return;
       }
 
       if (stdout) {

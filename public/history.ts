@@ -58,7 +58,7 @@ for (const checkbox of jobCheckboxes) {
   });
 }
 
-deleteButton?.addEventListener("click", async () => {
+const handleDeleteClick = async () => {
   const jobIds = jobCheckboxes.filter((cb) => cb.checked).map((cb) => cb.dataset.jobId ?? "");
   if (jobIds.length === 0) return;
   if (!confirm(ct("history.confirmDelete", { count: jobIds.length }))) return;
@@ -100,4 +100,6 @@ deleteButton?.addEventListener("click", async () => {
     console.error("Error deleting jobs:", error);
     alert(ct("history.deleteError"));
   }
-});
+};
+
+deleteButton?.addEventListener("click", () => void handleDeleteClick());

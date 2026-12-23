@@ -523,7 +523,7 @@ export const user = new Elysia()
       const values = [];
 
       if (body.email) {
-        const existingEmailUser = await db
+        const existingEmailUser = db
           .query("SELECT id FROM users WHERE email = ?")
           .as(User)
           .get(body.email);
